@@ -106,38 +106,17 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         g.drawString("Keep Points", 642, 305);
     }
     private void drawPot(Graphics g) {
-        BufferedImage[] potImgs = {rPot, yPot, bPot, gPot};
-        BufferedImage[] dropImgs = {rDrop, yDrop, bDrop, gDrop};
-        int[][] coords = {{120, 50}, {690, 50}, {120, 410}, {690, 410}};
-        List<Player> players = game.getPlayers();
-        for (int i = 0; i < players.size() && i < 4; i++) {
-            Player p = players.get(i);
-            if (i == game.getCurrent()) {
+    int[][] positions = {
+        {20, 20},
+        {820, 20},
+        {20, 490},
+        {820, 490}
+    };
+    for (int i = 0; i < 4; i++) {
+        if (playerBoards[i] != null) {
+            g.drawImage(playerBoards[i], positions[i][0], positions[i][1], 750, 440, null);
                 g.setColor(Color.RED);
-                g.drawRect(coords[i][0] - 4, coords[i][1] - 4, 378, 308);
-            }
-            g.drawImage(potImgs[i], coords[i][0], coords[i][1], 370, 300, null);
-            g.drawImage(dropImgs[i], coords[i][0] + 165, coords[i][1] + 125, 32, 28, null);
-            List<Ingredient> potChips = p.getPot();
-            for (int c = 0; c < potChips.size(); c++) {
-                Ingredient chip = potChips.get(c);
-                g.setColor(getColor(chip.getColor()));
-                g.fillOval(coords[i][0] + 35 + (c % 8) * 38, coords[i][1] + 45 + (c / 8) * 38, 30, 30);
-                g.setColor(Color.BLACK);
-                g.drawOval(coords[i][0] + 35 + (c % 8) * 38, coords[i][1] + 45 + (c / 8) * 38, 30, 30);
-                g.drawString(String.valueOf(chip.getValue()), coords[i][0] + 35 + (c % 8) * 38 + 11, coords[i][1] + 45 + (c / 8) * 38 + 20);
-            }
-            g.setColor(new Color(0, 0, 0, 190));
-            g.fillRect(coords[i][0], coords[i][1] + 300, 370, 26);
-            g.setColor(Color.WHITE);
-            g.setFont(new Font("arial", Font.BOLD, 12));
-            String status = "";
-            if (p.isExploded()) {
-                status = " [BUST]";
-            }
-            g.drawString(p.getName() + " | Bombs: " + p.getCherryBombTotal() + "/7 | Pts: " + p.getPoints() + " | Coins: " + p.getCoins() + status, coords[i][0] + 8, coords[i][1] + 317);
-            if (p.isExploded()) {
-                g.drawImage(busted, coords[i][0] + 85, coords[i][1] + 80, 200, 120, null);
+                g.drawRect(positions[i][0] - 5, positions[i][1] - 5, 760, 450);
             }
         }
     }
