@@ -64,7 +64,7 @@ public class Card {
                 for (Player p : game.players) {
                     if (p.hasWhiteChipSum(1)) {
                         p.addRubies(4);
-                        p.spendRubies(4);
+                        p.spendRubies(4);//i think we dont need this but idk
                     } else {
                         p.undoLast();
                     }
