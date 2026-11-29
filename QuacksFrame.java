@@ -8,7 +8,7 @@ public class QuacksFrame extends JFrame{
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(WIDTH, HEIGHT);
         add(new QuacksExtraPanel());
-        add(new QuacksBrewPanel(Game game));
+        add(new QuacksBrewPanel());
         setVisible(true);
     }
 }
