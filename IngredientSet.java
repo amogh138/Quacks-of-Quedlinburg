@@ -1,96 +1,111 @@
 import java.util.*;
-
 public class IngredientSet {
     private String name;
     private String description;
     private List<Ingredient> ingredients;
     private List<Ingredient> startBag;
-
+    private int number;
+    private int round;
+    private boolean active;
+    public List<Ingredient> bonusChips;
+    public int bonusCount;
     public IngredientSet(String name, String description) {
         this.name = name;
         this.description = description;
         this.ingredients = new ArrayList<>();
         this.startBag = new ArrayList<>();
+        this.number = 0;
+        this.round = 1;
+        this.active = false;
+        this.bonusChips = new ArrayList<>();
+        this.bonusCount = 0;
     }
-
     public void addIngredient(Ingredient i) {
         ingredients.add(i);
     }
-
     public void addStartChip(Ingredient i) {
         startBag.add(i);
     }
-
     public String getName() { return name; }
     public String getDescription() { return description; }
     public List<Ingredient> getIngredients() { return ingredients; }
     public List<Ingredient> getStartBag() { return startBag; }
-
     public void setName(String name) { this.name = name; }
     public void setDescription(String description) { this.description = description; }
     public void setIngredients(List<Ingredient> ingredients) { this.ingredients = ingredients; }
     public void setStartBag(List<Ingredient> startBag) { this.startBag = startBag; }
-
     public void removeIngredient(Ingredient i) {
         ingredients.remove(i);
     }
-
     public void removeStartChip(Ingredient i) {
         startBag.remove(i);
     }
-
     public void clearIngredients() {
         ingredients.clear();
     }
-
     public void clearStartBag() {
         startBag.clear();
     }
-
     public boolean containsIngredient(Ingredient i) {
         return ingredients.contains(i);
     }
-
     public boolean containsStartChip(Ingredient i) {
         return startBag.contains(i);
     }
-
     public int getIngredientCount() {
         return ingredients.size();
     }
-
     public int getStartChipCount() {
         return startBag.size();
     }
-
     public Ingredient getIngredient(int index) {
         return ingredients.get(index);
     }
-
     public Ingredient getStartChip(int index) {
         return startBag.get(index);
     }
-
     public void setIngredient(int index, Ingredient i) {
         ingredients.set(index, i);
     }
-
     public void setStartChip(int index, Ingredient i) {
         startBag.set(index, i);
     }
-
     public void addIngredient(int index, Ingredient i) {
         ingredients.add(index, i);
     }
-
     public void addStartChip(int index, Ingredient i) {
         startBag.add(index, i);
     }
-
     public String toString() {
-        return "The set is " + name;
+        return "The current set being used is " + name;
     }
-
+    public int getNumber() {
+        return number; 
+    }
+    public void setNumber(int number) {
+        this.number = number; 
+    }
+    public int getRound() {
+        return round; 
+    }
+    public void setRound(int round) {
+        this.round = round; 
+    }
+    public boolean isActive() {
+        return active; 
+    }
+    public void setActive(boolean active) {
+        this.active = active; 
+    }
+    public int getCost(int value) {
+        int minCost = Integer.MAX_VALUE;
+        for (Ingredient i : ingredients) {
+            if (i.getValue() == value && i.getCost() < minCost) {
+                minCost = i.getCost();
+            }
+        }
+        return minCost == Integer.MAX_VALUE ? 999 : minCost;
+    }
     public static IngredientSet getDefaultSet() {
         IngredientSet set = new IngredientSet("Default Set", "Official default ingredient set");
 
