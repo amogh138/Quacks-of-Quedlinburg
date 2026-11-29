@@ -1,118 +1,119 @@
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+
 public class Board {
-    private final int LENGTH;
-    private final int HEIGHT;
-    private int[] coinTrack;
-    private int[] pointTrack;
-    private boolean[] rubySpaces;
+    public int LENGTH;
+    public int HEIGHT;
+    public int[] coinTrack;
+    public int[] pointTrack;
+    public boolean[] rubySpaces;
+    public int lastSpaceIndex;
+    public int turnIndicator;
+    
     public Board(int l, int h, int[] coinSet, int[] pointSet, boolean[] rubySet) {
         LENGTH = l;
         HEIGHT = h;
-        coinTrack = coinSet;
-        pointTrack = pointSet;
-        rubySpaces = rubySet;
+        coinTrack = java.util.Arrays.copyOf(coinSet, l);
+        pointTrack = java.util.Arrays.copyOf(pointSet, l);
+        rubySpaces = java.util.Arrays.copyOf(rubySet, l);
+        lastSpaceIndex = l - 1;
+        turnIndicator = 0;
     }
+
+    // Default constructor fallback (if needed elsewhere)
+    public Board() {
+        this.LENGTH = 50; // default track size
+        this.HEIGHT = 0;
+        this.coinTrack = new int[0];
+        this.pointTrack = new int[0];
+        this.rubySpaces = new boolean[51]; // default ruby spaces
+    }
+    
     public int getCoins(int position) {
-        return coinTrack[position];
+        validatePosition(position);
+        return coinTrack[position % LENGTH];
     }
-    public int getPoints(int position) { 
-        return pointTrack[position];
+    
+    public int getPoints(int position) {
+        validatePosition(position);
+        return pointTrack[position % LENGTH];
     }
+    
     public boolean hasRuby(int position) {
-        if(rubySpaces[position]) {
-            return true;
+        validatePosition(position);
+        return rubySpaces[position % LENGTH];
+    }
+    
+    public void validatePosition(int position) {
+        if (position < 0 || position >= LENGTH) {
+            throw new IndexOutOfBoundsException("Position " + position + " out of bounds (0-" + (LENGTH-1) + ")");
         }
-        return false;
     }
-    public int getHeight() {
-        return HEIGHT;
+    
+    public int getLastSpaceIndex() {
+        return lastSpaceIndex;
     }
-    public int getLength() {
-        return LENGTH;
+    
+    public int getPointsAtLastSpace() {
+        return pointTrack[lastSpaceIndex % LENGTH];
     }
-    public void setCoins(int position, int coins) {
-        coinTrack[position] = coins;
+    
+    public int getCoinsAtLastSpace() {
+        return coinTrack[lastSpaceIndex % LENGTH];
     }
-    public void setPoints(int position, int points) {
-        pointTrack[position] = points;
+    
+    public boolean isLastSpace(int position) {
+        validatePosition(position);
+        return position == lastSpaceIndex;
     }
-    public void setRuby(int position, boolean hasRuby) {
-        rubySpaces[position] = hasRuby;
+    
+    public void setTurnIndicator(int position) {
+        validatePosition(position);
+        turnIndicator = position;
     }
+    
+    public int getTurnIndicator() {
+        return turnIndicator;
+    }
+    
+    public void advanceTurnIndicator() {
+        turnIndicator = (turnIndicator + 1) % LENGTH;
+    }
+    
+    public void resetTurnIndicator() {
+        turnIndicator = 0;
+    }
+    
     public int[] getCoinTrack() {
-        return coinTrack;
+        return java.util.Arrays.copyOf(coinTrack, LENGTH);
     }
+    
     public int[] getPointTrack() {
-        return pointTrack;
+        return java.util.Arrays.copyOf(pointTrack, LENGTH);
     }
+    
     public boolean[] getRubySpaces() {
-        return rubySpaces;
+        return java.util.Arrays.copyOf(rubySpaces, LENGTH);
     }
-    public void setCoinTrack(int[] coinTrack) {
-        this.coinTrack = coinTrack;
+    
+    public int getScoringSpace(int position) {
+        validatePosition(position);
+        int score = position + 1;
+        return score;
     }
-    public void setPointTrack(int[] pointTrack) {
-        this.pointTrack = pointTrack;
-    }
-    public void setRubySpaces(boolean[] rubySpaces) {
-        this.rubySpaces = rubySpaces;
-    }
-    public void reset() {
-        for(int i = 0; i < LENGTH; i++) {
-            coinTrack[i] = 0;
-            pointTrack[i] = 0;
-            rubySpaces[i] = false;
+    
+    public int getScoringSpaceFromPoints(int points) {
+        for (int i = 0; i < LENGTH; i++) {
+            if (pointTrack[i] >= points) {
+                return i;
+            }
         }
+        return LENGTH - 1;
     }
-    public void resetCoins() {
-        for(int i = 0; i < LENGTH; i++) {
-            coinTrack[i] = 0;
-        }
-    }
-    public void resetPoints() {
-        for(int i = 0; i < LENGTH; i++) {
-            pointTrack[i] = 0;
-        }
-    }
-    public void resetRubies() {
-        for(int i = 0; i < LENGTH; i++) {
-            rubySpaces[i] = false;
-        }
-    }
-    public void setBoard(int[] coinSet, int[] pointSet, boolean[] rubySet) {
-        coinTrack = coinSet;
-        pointTrack = pointSet;
-        rubySpaces = rubySet;
-    }
-    public void setBoard(Board b) {
-        coinTrack = b.getCoinTrack();
-        pointTrack = b.getPointTrack();
-        rubySpaces = b.getRubySpaces();
-    }
-    public void setBoard(int[] coinSet, int[] pointSet) {
-        coinTrack = coinSet;
-        pointTrack = pointSet;
-    }
-    public void setBoard(int[] coinSet, boolean[] rubySet) {
-        coinTrack = coinSet;
-        rubySpaces = rubySet;
-    }
-    public void setBoard(boolean[] rubySet, int[] pointSet) {
-        rubySpaces = rubySet;
-        pointTrack = pointSet;
-    }
-    public void setBoard(boolean[] rubySet) {
-        rubySpaces = rubySet;
-    }
-    public void setBoard(Board b, boolean reset) {
-        if(reset) {
-            reset();
-        }
-    }
-    public String toString() {
-        String sb = "";
-        for(int i = 0; i < LENGTH; i++) {
-            sb += "Position " + i + ": " + coinTrack[i] + " coins, " + pointTrack[i] + " points, Ruby: " + rubySpaces[i] + "\n";
-        }
-        return sb;
+
+    public int getLength()
+    {
+        return this.LENGTH;
     }
 }
