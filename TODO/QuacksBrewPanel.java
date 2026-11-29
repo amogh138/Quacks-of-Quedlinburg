@@ -9,6 +9,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     private int selected;
     private BufferedImage background, board, rPot, bPot, gPot, yPot;
     private BufferedImage rDrop, bDrop, gDrop, yDrop, busted;
+    private BufferedImage[] playerBoards;
     public QuacksBrewPanel(Game game) {
         this.game = game;
         try {
@@ -23,6 +24,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             gDrop = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/gDrop.png"));
             yDrop = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/yDrop.png"));
             busted = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/busted.png"));
+            playerBoards = new BufferedImage[] {gPot, bPot, rPot, yPot};
         } catch (Exception e) {
             System.out.println("Error");
         }
@@ -174,21 +176,22 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         List<Player> players = game.getPlayers();
         for (int i = 0; i < players.size(); i++) {
             g.drawString(players.get(i).getName() + ": " + players.get(i).getPoints() + " Victory Points", 430, y + i * 35);
+            g.drawString(players.get(i).getName()+": "+players.get(i).getPoints()+ " Victory Points", 430, y+i*35);
         }
     }
     private Color getColor(String name) {
         if (name.equals("white")) {
             return Color.WHITE;
         } else if (name.equals("orange")) {
-            return Color.ORANGE;
+            return new Color(160, 32, 240);
         } else if (name.equals("green")) {
-            return Color.GREEN;
+            return new Color(8, 92, 21);
         } else if (name.equals("blue")) {
-            return Color.CYAN;
+            return new Color(29, 36, 161);
         } else if (name.equals("red")) {
-            return Color.RED;
+            return new Color(128, 18, 13);
         } else if (name.equals("yellow")) {
-            return Color.YELLOW;
+            return new Color(207, 197, 64);
         } else if (name.equals("purple")) {
             return new Color(160, 32, 240);
         } else if (name.equals("black")) {
@@ -201,7 +204,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             if (e.getX() >= 500 && e.getX() <= 595 && e.getY() >= 470 && e.getY() <= 505) {
                 game.drawAll();
             } else if (e.getX() >= 605 && e.getX() <= 700 && e.getY() >= 470 && e.getY() <= 505) {
-                game.stopPlayer(0);
+                game.stopPlayer(game.getPlayers().indexOf(game.getCurrentPlayer()));
             }
         } else if (game.isChoosing()) {
             if (e.getX() >= 455 && e.getX() <= 585 && e.getY() >= 280 && e.getY() <= 320) {
