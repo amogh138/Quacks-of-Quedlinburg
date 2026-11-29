@@ -49,7 +49,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             selectSet = ImageIO.read(QuacksExtraPanel.class.getResource("Image/SetSelect.png"));
             menu = ImageIO.read(QuacksExtraPanel.class.getResource("Image/MainMenu.png"));
             pNum = ImageIO.read(QuacksExtraPanel.class.getResource("Image/PlayerNum.png"));
-            busted = ImageIO.read(QuacksExtraPanel.class.getResource("Image/Busted.png"));
+            busted = ImageIO.read(QuacksExtraPanel.class.getResource("Image/busted.png"));
             fCard = ImageIO.read(QuacksExtraPanel.class.getResource("Image/FortuneCard.png"));
             vBoard = ImageIO.read(QuacksExtraPanel.class.getResource("Image/VictoryBoard.png"));
             yDrop = ImageIO.read(QuacksExtraPanel.class.getResource("Image/yDrop.png"));
