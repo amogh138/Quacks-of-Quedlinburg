@@ -4,231 +4,262 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 import javax.imageio.ImageIO;
 import javax.swing.*;
+
 public class QuacksBrewPanel extends JPanel implements MouseListener {
     private Game game;
-    private int selected;
     private BufferedImage background, board, rPot, bPot, gPot, yPot;
     private BufferedImage rDrop, bDrop, gDrop, yDrop, busted;
-    private BufferedImage[] playerBoards;
+    private int numPlayers = 4;
+    private int[] xSpots;
+    private int[] ySpots;
+
     public QuacksBrewPanel(Game game) {
         this.game = game;
         try {
-            background = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/Background.png"));
-            board = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/VictoryBoard.png"));
-            rPot = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/RedPot.png"));
-            bPot = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/BluePot.png"));
-            gPot = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/GreenPot.png"));
-            yPot = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/YellowPot.png"));
-            rDrop = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/rDrop.png"));
-            bDrop = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/bDrop.png"));
-            gDrop = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/gDrop.png"));
-            yDrop = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/yDrop.png"));
-            busted = ImageIO.read(QuacksBrewPanel.class.getResource("/Image/busted.png"));
-            playerBoards = new BufferedImage[] {gPot, bPot, rPot, yPot};
+            background = ImageIO.read(QuacksBrewPanel.class.getResource("Image/Background.png"));
+            board = ImageIO.read(QuacksBrewPanel.class.getResource("Image/VictoryBoard.png"));
+            rPot = ImageIO.read(QuacksBrewPanel.class.getResource("Image/RedPot.png"));
+            bPot = ImageIO.read(QuacksBrewPanel.class.getResource("Image/BluePot.png"));
+            gPot = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenPot.png"));
+            yPot = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowPot.png"));
+            rDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/rDrop.png"));
+            bDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/bDrop.png"));
+            gDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/gDrop.png"));
+            yDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/yDrop.png"));
+            busted = ImageIO.read(QuacksBrewPanel.class.getResource("Image/busted.png"));
         } catch (Exception e) {
-            System.out.println("Error");
+            System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
         }
+        setFocusable(true);
         addMouseListener(this);
     }
+
     public void paint(Graphics g) {
         super.paint(g);
-        g.drawImage(background, 0, 0, getWidth(), getHeight(), null);
+        
+        int panelWidth = getWidth();
+        int panelHeight = getHeight();
+
+        // Draw Wooden Background
+        if (background != null) {
+            g.drawImage(background, 0, 0, panelWidth, panelHeight, null);
+        } else {
+            g.setColor(new Color(110, 60, 30));
+            g.fillRect(0, 0, panelWidth, panelHeight);
+        }
+
+        if (game == null) {
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial", Font.BOLD, 20));
+            g.drawString("Game instance is null!", 50, 50);
+            return;
+        }
+
         drawHeader(g);
-        drawBoard(g);
         drawCard(g);
-        drawPot(g);
+        drawPots(g);
         drawMessage(g);
-        if (game.isBrewing()) {
-            drawBrewButtons(g);
+
+        Player currentP = game.getCurrentPlayer();
+        if (currentP != null) {
+            if (currentP.isBrewing()) {
+                drawBrewButtons(g);
+            }
+            if (currentP.isChoosing()) {
+                drawChoiceButtons(g);
+            }
         }
-        if (game.isChoosing()) {
-            drawChoiceButtons(g);
-        }
-        if (game.isBuying()) {
-            drawShop(g);
-        }
+
         if (game.isGameOver()) {
             drawGameOver(g);
         }
     }
-    private void drawHeader(Graphics g) {
-        String phase;
+
+    public void drawHeader(Graphics g) {
+        String phase = "Waiting";
+        Player cPlay = game.getCurrentPlayer();
         if (game.isGameOver()) {
             phase = "Game Over";
-        } else if (game.isBrewing()) {
-            phase = "Brewing";
-        } else if (game.isChoosing()) {
-            phase = "Pot Exploded!";
-        } else if (game.isBuying()) {
-            phase = "Buying";
-        } else {
-            phase = "Scoring";
+        } else if (cPlay != null) {
+            if (cPlay.isBrewing()) {
+                phase = "Brewing";
+            } else if (cPlay.isChoosing()) {
+                phase = "Pot Exploded!";
+            } else {
+                phase = "Scoring";
+            }
         }
-        g.setColor(Color.GRAY);
-        g.fillRect(0, 0, getWidth(), 40);
-        g.setColor(Color.BLACK);
-        g.setFont(new Font("arial", Font.BOLD, 14));
-        g.drawString("Round: " + game.getRound() + "    Phase: " + phase + "    Dice Result: " + game.getDiceResult(), 20, 25);
+        g.setColor(new Color(0, 0, 0, 150));
+        g.fillRect(0, 0, getWidth(), 35);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("Arial", Font.BOLD, 14));
+        g.drawString("Round: " + game.getCurrentRound() + " | Phase: " + phase, 20, 22);
     }
-    private void drawBoard(Graphics g) {
-        g.drawImage(board, 495, 290, 210, 160, null);
-    }
-    private void drawCard(Graphics g) {
+
+    public void drawCard(Graphics g) {
         Card current = game.getCurrentCard();
-        if (current != null) {
-            g.drawImage(current.getCardImage(), 20, 50, 90, 140, null);
+        if (current != null && current.getImage() != null) {
+            g.drawImage(current.getImage(), 20, 50, 80, 120, null);
         }
     }
-    private void drawBrewButtons(Graphics g) {
+
+    public void drawPots(Graphics g) {
+        if (numPlayers == 4) {
+            xSpots = new int[]{93/2, 1219/2, 93/2, 1219/2};
+            ySpots = new int[]{106/2, 106/2, 905/2, 905/2};
+            if(gPot != null)
+            {
+                g.drawImage(gPot, 93/2, 106/2, 1120/2, 861/2, null);
+            }
+            if(bPot != null)
+            {
+                g.drawImage(bPot, 1219/2, 106/2, 1027/2, 861/2, null);
+            }
+            if(rPot!= null)
+            {
+                g.drawImage(rPot, 93/2, 905/2, 1120/2, 755/2, null);
+            }
+            if(yPot != null)
+            {
+                g.drawImage(yPot, 1219/2, 905/2, 1027/2, 755/2, null);
+            }
+        }
+        if (numPlayers == 3) {
+            xSpots = new int[]{99/2, 1195/2, 594/2};
+            ySpots = new int[]{106/2, 106/2, 1008/2};
+            if(gPot != null)
+            {
+                g.drawImage(gPot, 93/2, 106/2, 1120/2, 861/2, null);
+            }
+            if(bPot != null)
+            {
+                g.drawImage(bPot, 1195/2, 106/2, 990/2, 850/2, null);
+            }
+            if(rPot!= null)
+            {             
+                g.drawImage(rPot, 594/2, 1008/2, 990/2, 850/2, null);
+            }
+        }
+        if (numPlayers == 2) {
+            xSpots = new int[]{47/2, 1185/2};
+            ySpots = new int[]{84/2, 903/2};
+            if(gPot != null)
+            {
+                g.drawImage(gPot, 47/2, 84/2, 1103/2, 755/2, null);
+            }
+            if(yPot != null)
+            {
+                g.drawImage(yPot, 1185/2, 903/2, 1027/2, 755/2, null);
+            }
+        }
+        if (numPlayers == 1) {
+            xSpots = new int[]{47/2, 1185/2};
+            ySpots = new int[]{84/2, 903/2};
+            if(gPot != null)
+            {
+                g.drawImage(gPot, 47/2, 84/2, 1103/2, 755/2, null);
+            }
+            if(yPot != null)
+            {
+                g.drawImage(yPot, 1185/2, 903/2, 1027/2, 755/2, null);
+            }
+        }
+    }
+
+    public void drawBrewButtons(Graphics g) {
         g.setColor(new Color(40, 140, 60));
-        g.fillRect(500, 470, 95, 35);
+        g.fillRect(440, 735, 110, 40);
         g.setColor(Color.WHITE);
-        g.drawRect(500, 470, 95, 35);
-        g.drawString("Draw Chip", 516, 492);
+        g.drawRect(440, 735, 110, 40);
+        g.setFont(new Font("Arial", Font.BOLD, 14));
+        g.drawString("Draw Chip", 460, 760);
+        
         g.setColor(new Color(180, 50, 50));
-        g.fillRect(605, 470, 95, 35);
+        g.fillRect(560, 735, 110, 40);
         g.setColor(Color.WHITE);
-        g.drawRect(605, 470, 95, 35);
-        g.drawString("Stop", 638, 492);
+        g.drawRect(560, 735, 110, 40);
+        g.drawString("Stop", 598, 760);
     }
-    private void drawChoiceButtons(Graphics g) {
+
+    public void drawChoiceButtons(Graphics g) {
         g.setColor(new Color(30, 20, 15, 235));
-        g.fillRect(430, 220, 340, 130);
+        g.fillRect(360, 280, 340, 130);
         g.setColor(Color.ORANGE);
-        g.drawRect(430, 220, 340, 130);
+        g.drawRect(360, 280, 340, 130);
         g.setColor(Color.WHITE);
-        g.drawString("Pot Exploded! Choose Reward:", 505, 250);
+        g.setFont(new Font("Arial", Font.BOLD, 14));
+        g.drawString("Pot Exploded! Choose Reward:", 430, 310);
+        
         g.setColor(new Color(180, 130, 20));
-        g.fillRect(455, 280, 130, 40);
+        g.fillRect(385, 340, 130, 40);
         g.setColor(Color.WHITE);
-        g.drawString("Keep Coins", 485, 305);
+        g.drawString("Keep Coins", 415, 365);
+        
         g.setColor(new Color(50, 100, 180));
-        g.fillRect(615, 280, 130, 40);
+        g.fillRect(545, 340, 130, 40);
         g.setColor(Color.WHITE);
-        g.drawString("Keep Points", 642, 305);
+        g.drawString("Keep Points", 572, 365);
     }
-    private void drawPot(Graphics g) {
-    int[][] positions = {
-        {20, 20},
-        {820, 20},
-        {20, 490},
-        {820, 490}
-    };
-    for (int i = 0; i < 4; i++) {
-        if (playerBoards[i] != null) {
-            g.drawImage(playerBoards[i], positions[i][0], positions[i][1], 750, 440, null);
-                g.setColor(Color.RED);
-                g.drawRect(positions[i][0] - 5, positions[i][1] - 5, 760, 450);
-            }
-        }
-    }
-    private void drawShop(Graphics g) {
-        g.setColor(new Color(30, 20, 15, 235));
-        g.fillRect(430, 150, 340, 390);
-        g.setColor(Color.ORANGE);
-        g.drawRect(430, 150, 340, 390);
-        g.setFont(new Font("arial", Font.BOLD, 16));
-        g.drawString("Ingredient Shop (" + game.getCurrentPlayer().getName() + ")", 450, 180);
-        List<Ingredient> shopItems = game.getShop();
-        g.setFont(new Font("arial", Font.PLAIN, 13));
-        for (int i = 0; i < shopItems.size(); i++) {
-            Ingredient item = shopItems.get(i);
-            if (i == selected) {
-                g.setColor(new Color(255, 255, 255, 60));
-                g.fillRect(440, 210 + i * 32 - 18, 320, 26);
-            }
-            g.setColor(getColor(item.getColor()));
-            g.fillOval(448, 210 + i * 32 - 14, 18, 18);
-            g.setColor(Color.WHITE);
-            g.drawString(item.getName() + " (Val: " + item.getValue() + ") - " + item.getCost() + " coins", 475, 210 + i * 32);
-        }
-        g.setColor(new Color(40, 140, 60));
-        g.fillRect(530, 495, 140, 32);
-        g.setColor(Color.WHITE);
-        g.drawRect(530, 495, 140, 32);
-        g.drawString("Done Buying", 562, 516);
-    }
-    private void drawMessage(Graphics g) {
+
+    public void drawMessage(Graphics g) {
         List<String> msgs = game.getMessages();
         if (msgs != null && !msgs.isEmpty()) {
             g.setColor(new Color(0, 0, 0, 180));
-            g.fillRect(0, getHeight() - 35, getWidth(), 35);
+            g.fillRect(0, getHeight() - 30, getWidth(), 30);
             g.setColor(Color.WHITE);
-            g.drawString(msgs.get(msgs.size() - 1), 20, getHeight() - 12);
+            g.setFont(new Font("Arial", Font.PLAIN, 12));
+            g.drawString(msgs.get(msgs.size() - 1), 20, getHeight() - 10);
         }
     }
-    private void drawGameOver(Graphics g) {
-        g.setColor(new Color(0, 0, 0, 210));
-        g.fillRect(300, 180, 600, 360);
+
+    public void drawGameOver(Graphics g) {
+        g.setColor(new Color(0, 0, 0, 220));
+        g.fillRect(250, 200, 520, 360);
         g.setColor(Color.YELLOW);
-        g.drawRect(300, 180, 600, 360);
-        g.setFont(new Font("arial", Font.BOLD, 28));
-        g.drawString("GAME OVER!", 510, 230);
-        List<Player> winners = game.getWinner();
+        g.drawRect(250, 200, 520, 360);
+        g.setFont(new Font("Arial", Font.BOLD, 28));
+        g.drawString("GAME OVER!", 430, 250);
+        
+        List<Player> winners = game.determineWinners();
         g.setColor(Color.WHITE);
-        g.setFont(new Font("arial", Font.BOLD, 20));
-        int y = 275;
-        for (int i = 0; i < winners.size(); i++) {
-            g.drawString("Winner: " + winners.get(i).getName() + " (" + winners.get(i).getPoints() + " VP)", 450, y);
-            y += 30;
+        g.setFont(new Font("Arial", Font.BOLD, 20));
+        int y = 295;
+        if (winners != null) {
+            for (int i = 0; i < winners.size(); i++) {
+                g.drawString("Winner: " + winners.get(i).getName() + " (" + winners.get(i).getPoints() + " VP)", 350, y);
+                y += 30;
+            }
         }
-        g.setFont(new Font("arial", Font.PLAIN, 16));
+        
+        g.setFont(new Font("Arial", Font.PLAIN, 16));
         List<Player> players = game.getPlayers();
-        for (int i = 0; i < players.size(); i++) {
-            g.drawString(players.get(i).getName() + ": " + players.get(i).getPoints() + " Victory Points", 430, y + i * 35);
-            g.drawString(players.get(i).getName()+": "+players.get(i).getPoints()+ " Victory Points", 430, y+i*35);
+        if (players != null) {
+            for (int i = 0; i < players.size(); i++) {
+                g.drawString(players.get(i).getName() + ": " + players.get(i).getPoints() + " Victory Points", 350, y + i * 30);
+            }
         }
     }
-    private Color getColor(String name) {
-        if (name.equals("white")) {
-            return Color.WHITE;
-        } else if (name.equals("orange")) {
-            return new Color(160, 32, 240);
-        } else if (name.equals("green")) {
-            return new Color(8, 92, 21);
-        } else if (name.equals("blue")) {
-            return new Color(29, 36, 161);
-        } else if (name.equals("red")) {
-            return new Color(128, 18, 13);
-        } else if (name.equals("yellow")) {
-            return new Color(207, 197, 64);
-        } else if (name.equals("purple")) {
-            return new Color(160, 32, 240);
-        } else if (name.equals("black")) {
-            return Color.BLACK;
-        }
-        return Color.DARK_GRAY;
-    }
+
     public void mousePressed(MouseEvent e) {
-        if (game.isBrewing()) {
-            if (e.getX() >= 500 && e.getX() <= 595 && e.getY() >= 470 && e.getY() <= 505) {
+        Player cPlay = game.getCurrentPlayer();
+        if (cPlay == null) return;
+
+        if (cPlay.isBrewing()) {
+            if (e.getX() >= 440 && e.getX() <= 550 && e.getY() >= 735 && e.getY() <= 775) {
                 game.drawAll();
-            } else if (e.getX() >= 605 && e.getX() <= 700 && e.getY() >= 470 && e.getY() <= 505) {
-                game.stopPlayer(game.getPlayers().indexOf(game.getCurrentPlayer()));
+            } else if (e.getX() >= 560 && e.getX() <= 670 && e.getY() >= 735 && e.getY() <= 775) {
+                game.stopPlayer(0);
             }
-        } else if (game.isChoosing()) {
-            if (e.getX() >= 455 && e.getX() <= 585 && e.getY() >= 280 && e.getY() <= 320) {
+        } else if (cPlay.isChoosing()) {
+            if (e.getX() >= 385 && e.getX() <= 515 && e.getY() >= 340 && e.getY() <= 380) {
                 game.choose(true);
-            } else if (e.getX() >= 615 && e.getX() <= 745 && e.getY() >= 280 && e.getY() <= 320) {
+            } else if (e.getX() >= 545 && e.getX() <= 675 && e.getY() >= 340 && e.getY() <= 380) {
                 game.choose(false);
-            }
-        } else if (game.isBuying()) {
-            if (e.getX() >= 530 && e.getX() <= 670 && e.getY() >= 495 && e.getY() <= 527) {
-                game.doneBuying();
-                selected = 0;
-            } else {
-                List<Ingredient> shopItems = game.getShop();
-                for (int i = 0; i < shopItems.size(); i++) {
-                    if (e.getX() >= 440 && e.getX() <= 760 && e.getY() >= 210 + i * 32 - 18 && e.getY() <= 210 + i * 32 + 8) {
-                        selected = i;
-                        game.buy(shopItems.get(i));
-                        break;
-                    }
-                }
             }
         }
         repaint();
     }
+
     public void mouseClicked(MouseEvent e) {}
     public void mouseExited(MouseEvent e) {}
     public void mouseEntered(MouseEvent e) {}
