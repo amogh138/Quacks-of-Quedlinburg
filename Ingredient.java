@@ -98,6 +98,11 @@ public class Ingredient {
     public boolean isCostReductionApplied() { return costReductionApplied; }
     public void setCostReductionApplied(boolean applied) { costReductionApplied = applied; }
     
+    public void setValue(int value)
+    {
+        this.value = value;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (other == null) return false;

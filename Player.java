@@ -25,6 +25,9 @@ public class Player {
     public boolean hasLastSpaceBonus;
     public boolean appliedMovementBonus;
     public int movementBonusValue;
+    public boolean brewing;
+    public boolean buying;
+    public boolean choosing;
     
     public Player(String name, AI ai, List<Ingredient> startBag) {
         this.ai = ai;
@@ -157,7 +160,7 @@ public class Player {
         rubies += n; 
     }
     
-    public void spendRubies(int n) { 
+    public void spendRubies(int n) {
         rubies = Math.max(0, rubies - n); 
     }
     
@@ -261,6 +264,42 @@ public class Player {
     
     public void moveDroplet(int n) {
         startPosition += n;
+    }
+
+    public void setBrewing(boolean b)
+    {
+        this.brewing = b;
+    }
+    public boolean isBrewing() {
+        if(brewing)
+        {
+            return true;
+        }
+        return false;
+    }
+
+    public void setBuying(boolean b)
+    {
+        this.brewing = b;
+    }
+    public boolean isBuying() {
+        if(buying)
+        {
+            return true;
+        }
+        return false;
+    }
+
+    public void setChoosing(boolean b)
+    {
+        this.brewing = b;
+    }
+    public boolean isChoosing() {
+        if(choosing)
+        {
+            return true;
+        }
+        return false;
     }
     
     public int getWhiteChipSum() {

@@ -20,6 +20,15 @@ public class Board {
         lastSpaceIndex = l - 1;
         turnIndicator = 0;
     }
+
+    // Default constructor fallback (if needed elsewhere)
+    public Board() {
+        this.LENGTH = 50; // default track size
+        this.HEIGHT = 0;
+        this.coinTrack = new int[0];
+        this.pointTrack = new int[0];
+        this.rubySpaces = new boolean[51]; // default ruby spaces
+    }
     
     public int getCoins(int position) {
         validatePosition(position);
@@ -101,5 +110,10 @@ public class Board {
             }
         }
         return LENGTH - 1;
+    }
+
+    public int getLength()
+    {
+        return this.LENGTH;
     }
 }
