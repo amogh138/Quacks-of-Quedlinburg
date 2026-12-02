@@ -8,10 +8,31 @@ import javax.swing.*;
 public class QuacksBrewPanel extends JPanel implements MouseListener {
     private Game game;
     private BufferedImage background, board, rPot, bPot, gPot, yPot;
-    private BufferedImage blueFlask, blueRattail, greenFlask, greenRattail, redFlask, redRattail, yellowFlask, yellowRattail;
+    private BufferedImage blueFlask, blueRattail, bDrop, greenFlask, greenRattail, gDrop, redFlask, redRattail, rDrop, yellowFlask, yellowRattail, yDrop;
     private int numPlayers = 4;
     private int[] xSpots;
     private int[] ySpots;
+    // Original design resolution
+    private static final double BASE_W = 3024.0;
+    private static final double BASE_H = 1964.0;
+
+    // Convert a 3024x1964 coordinate to the current panel size (for drawing)
+    private int scaleX(double origX) {
+        return (int) Math.round(origX * (getWidth() / BASE_W));
+    }
+
+    private int scaleY(double origY) {
+        return (int) Math.round(origY * (getHeight() / BASE_H));
+    }
+
+    // Convert a mouse click on the current panel back to 3024x1964 space (for hitboxes)
+    private int toBaseX(int mouseX) {
+        return (int) Math.round(mouseX * (BASE_W / getWidth()));
+    }
+
+    private int toBaseY(int mouseY) {
+        return (int) Math.round(mouseY * (BASE_H / getHeight()));
+    }
 
     public QuacksBrewPanel(Game game) {
         this.game = game;
@@ -54,7 +75,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         if (game == null) {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial", Font.BOLD, 20));
-            g.drawString("Game instance is null!", 50, 50);
+            g.drawString("no gaem", 50, 50);
             return;
         }
 
@@ -128,8 +149,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
         
     }
-
-
 
     public void drawBrewButtons(Graphics g) {
         g.setColor(new Color(40, 140, 60));
