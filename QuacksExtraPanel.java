@@ -1,13 +1,10 @@
 import java.awt.*;
-import java.awt.image.*;
-import javax.imageio.ImageIO;
-import java.io.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import javax.swing.*;
-
+import java.awt.image.*;
 import java.util.*;
-import java.util.List;
+import javax.imageio.ImageIO;
+import javax.swing.*;
 
 //CHANGE PIXEL HITBOXES
 //MAKE SURE TO ADD THE LOGIC TO BREW PANEL SO THAT WHENEVER THE PLAYER GETS A CERTAIN NUMBER OF POINTS ADDED, THEIR TOTAL POINTS GET SUBTRACTED BY
@@ -24,9 +21,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     Player p1, p2, p3, p4;
     IngredientSet startSet;
 
-        public static boolean doneDrawing;
+    QuacksFrame temp = new QuacksFrame("quacks");
 
-    private List<Player> pList = new ArrayList<>();
+    public static boolean doneDrawing;
+    public boolean startBrewing;
+
     private int selectedSet;
     private String selectedMarket;
     public static int numPlayers;
@@ -279,242 +278,251 @@ private int toBaseY(int mouseY) {
                 
                 if (game != null)
                 {
-                    if (rNum == 1) {
-                        g.drawImage(fMarker, scaleX(841), scaleY(428), scaleX(94), scaleY(135), null);
-                    } else if (rNum == 2) {
-                        g.drawImage(fMarker, scaleX(1013), scaleY(683), scaleX(90), scaleY(158), null);
-                    } else if (rNum == 3) {
-                        g.drawImage(fMarker, scaleX(1208), scaleY(441), scaleX(90), scaleY(158), null);
-                    } else if (rNum == 4) {
-                        g.drawImage(fMarker, scaleX(1377), scaleY(678), scaleX(90), scaleY(158), null);
-                    } else if (rNum == 5) {
-                        g.drawImage(fMarker, scaleX(1553), scaleY(448), scaleX(90), scaleY(158), null);
-                    } else if (rNum == 6) {
-                        g.drawImage(fMarker, scaleX(1731), scaleY(677), scaleX(90), scaleY(158), null);
-                    } else if (rNum == 7) {
-                        g.drawImage(fMarker, scaleX(1906), scaleY(439), scaleX(90), scaleY(158), null);
-                    } else if (rNum == 8) {
-                        g.drawImage(fMarker, scaleX(2084), scaleY(682), scaleX(90), scaleY(158), null);
-                    } else if (rNum == 9) {
-                        g.drawImage(fMarker, scaleX(2260), scaleY(440), scaleX(90), scaleY(158), null);
+                    switch (rNum) {
+                        case 1 -> g.drawImage(fMarker, scaleX(841), scaleY(428), scaleX(94), scaleY(135), null);
+                        case 2 -> g.drawImage(fMarker, scaleX(1013), scaleY(683), scaleX(90), scaleY(158), null);
+                        case 3 -> g.drawImage(fMarker, scaleX(1208), scaleY(441), scaleX(90), scaleY(158), null);
+                        case 4 -> g.drawImage(fMarker, scaleX(1377), scaleY(678), scaleX(90), scaleY(158), null);
+                        case 5 -> g.drawImage(fMarker, scaleX(1553), scaleY(448), scaleX(90), scaleY(158), null);
+                        case 6 -> g.drawImage(fMarker, scaleX(1731), scaleY(677), scaleX(90), scaleY(158), null);
+                        case 7 -> g.drawImage(fMarker, scaleX(1906), scaleY(439), scaleX(90), scaleY(158), null);
+                        case 8 -> g.drawImage(fMarker, scaleX(2084), scaleY(682), scaleX(90), scaleY(158), null);
+                        case 9 -> g.drawImage(fMarker, scaleX(2260), scaleY(440), scaleX(90), scaleY(158), null);
+                        default -> {
+                        }
                     }
                 }
             }
             
             // Render Green Drop (Spot 0 is starting position)
             // Render Green Drop (Spot 0 is starting position)
-            if (gDSpot == 0) { g.drawImage(gDrop, scaleX(544), scaleY(1154), scaleX(126), scaleY(106), null); }
-            else if (gDSpot == 1) { g.drawImage(gDrop, scaleX(174), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 2) { g.drawImage(gDrop, scaleX(208), scaleY(1368), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 3) { g.drawImage(gDrop, scaleX(320), scaleY(1242), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 4) { g.drawImage(gDrop, scaleX(241), scaleY(1113), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 5) { g.drawImage(gDrop, scaleX(333), scaleY(985), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 6) { g.drawImage(gDrop, scaleX(264), scaleY(877), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 7) { g.drawImage(gDrop, scaleX(388), scaleY(764), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 8) { g.drawImage(gDrop, scaleX(293), scaleY(648), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 9) { g.drawImage(gDrop, scaleX(421), scaleY(540), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 10) { g.drawImage(gDrop, scaleX(306), scaleY(425), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 11) { g.drawImage(gDrop, scaleX(410), scaleY(313), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 12) { g.drawImage(gDrop, scaleX(347), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 13) { g.drawImage(gDrop, scaleX(513), scaleY(194), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 14) { g.drawImage(gDrop, scaleX(663), scaleY(196), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 15) { g.drawImage(gDrop, scaleX(828), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 16) { g.drawImage(gDrop, scaleX(984), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 17) { g.drawImage(gDrop, scaleX(1137), scaleY(204), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 18) { g.drawImage(gDrop, scaleX(1287), scaleY(197), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 19) { g.drawImage(gDrop, scaleX(1460), scaleY(202), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 20) { g.drawImage(gDrop, scaleX(1602), scaleY(197), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 21) { g.drawImage(gDrop, scaleX(1783), scaleY(195), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 22) { g.drawImage(gDrop, scaleX(1926), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 23) { g.drawImage(gDrop, scaleX(2087), scaleY(205), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 24) { g.drawImage(gDrop, scaleX(2245), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 25) { g.drawImage(gDrop, scaleX(2416), scaleY(208), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 26) { g.drawImage(gDrop, scaleX(2565), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 27) { g.drawImage(gDrop, scaleX(2517), scaleY(326), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 28) { g.drawImage(gDrop, scaleX(2610), scaleY(437), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 29) { g.drawImage(gDrop, scaleX(2513), scaleY(542), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 30) { g.drawImage(gDrop, scaleX(2636), scaleY(649), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 31) { g.drawImage(gDrop, scaleX(2550), scaleY(773), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 32) { g.drawImage(gDrop, scaleX(2669), scaleY(892), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 33) { g.drawImage(gDrop, scaleX(2593), scaleY(1005), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 34) { g.drawImage(gDrop, scaleX(2683), scaleY(1120), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 35) { g.drawImage(gDrop, scaleX(2592), scaleY(1242), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 36) { g.drawImage(gDrop, scaleX(2729), scaleY(1380), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 37) { g.drawImage(gDrop, scaleX(2736), scaleY(1549), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 38) { g.drawImage(gDrop, scaleX(2555), scaleY(1542), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 39) { g.drawImage(gDrop, scaleX(2364), scaleY(1546), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 40) { g.drawImage(gDrop, scaleX(2170), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 41) { g.drawImage(gDrop, scaleX(2000), scaleY(1541), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 42) { g.drawImage(gDrop, scaleX(1816), scaleY(1541), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 43) { g.drawImage(gDrop, scaleX(1630), scaleY(1542), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 44) { g.drawImage(gDrop, scaleX(1445), scaleY(1548), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 45) { g.drawImage(gDrop, scaleX(1247), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 46) { g.drawImage(gDrop, scaleX(1079), scaleY(1543), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 47) { g.drawImage(gDrop, scaleX(906), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 48) { g.drawImage(gDrop, scaleX(727), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 49) { g.drawImage(gDrop, scaleX(538), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (gDSpot == 50) { g.drawImage(gDrop, scaleX(345), scaleY(1535), scaleX(96), scaleY(80), null); }
+            switch (gDSpot) {
+                case 0 -> g.drawImage(gDrop, scaleX(544), scaleY(1154), scaleX(126), scaleY(106), null);
+                case 1 -> g.drawImage(gDrop, scaleX(174), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 2 -> g.drawImage(gDrop, scaleX(208), scaleY(1368), scaleX(96), scaleY(80), null);
+                case 3 -> g.drawImage(gDrop, scaleX(320), scaleY(1242), scaleX(96), scaleY(80), null);
+                case 4 -> g.drawImage(gDrop, scaleX(241), scaleY(1113), scaleX(96), scaleY(80), null);
+                case 5 -> g.drawImage(gDrop, scaleX(333), scaleY(985), scaleX(96), scaleY(80), null);
+                case 6 -> g.drawImage(gDrop, scaleX(264), scaleY(877), scaleX(96), scaleY(80), null);
+                case 7 -> g.drawImage(gDrop, scaleX(388), scaleY(764), scaleX(96), scaleY(80), null);
+                case 8 -> g.drawImage(gDrop, scaleX(293), scaleY(648), scaleX(96), scaleY(80), null);
+                case 9 -> g.drawImage(gDrop, scaleX(421), scaleY(540), scaleX(96), scaleY(80), null);
+                case 10 -> g.drawImage(gDrop, scaleX(306), scaleY(425), scaleX(96), scaleY(80), null);
+                case 11 -> g.drawImage(gDrop, scaleX(410), scaleY(313), scaleX(96), scaleY(80), null);
+                case 12 -> g.drawImage(gDrop, scaleX(347), scaleY(206), scaleX(96), scaleY(80), null);
+                case 13 -> g.drawImage(gDrop, scaleX(513), scaleY(194), scaleX(96), scaleY(80), null);
+                case 14 -> g.drawImage(gDrop, scaleX(663), scaleY(196), scaleX(96), scaleY(80), null);
+                case 15 -> g.drawImage(gDrop, scaleX(828), scaleY(200), scaleX(96), scaleY(80), null);
+                case 16 -> g.drawImage(gDrop, scaleX(984), scaleY(206), scaleX(96), scaleY(80), null);
+                case 17 -> g.drawImage(gDrop, scaleX(1137), scaleY(204), scaleX(96), scaleY(80), null);
+                case 18 -> g.drawImage(gDrop, scaleX(1287), scaleY(197), scaleX(96), scaleY(80), null);
+                case 19 -> g.drawImage(gDrop, scaleX(1460), scaleY(202), scaleX(96), scaleY(80), null);
+                case 20 -> g.drawImage(gDrop, scaleX(1602), scaleY(197), scaleX(96), scaleY(80), null);
+                case 21 -> g.drawImage(gDrop, scaleX(1783), scaleY(195), scaleX(96), scaleY(80), null);
+                case 22 -> g.drawImage(gDrop, scaleX(1926), scaleY(200), scaleX(96), scaleY(80), null);
+                case 23 -> g.drawImage(gDrop, scaleX(2087), scaleY(205), scaleX(96), scaleY(80), null);
+                case 24 -> g.drawImage(gDrop, scaleX(2245), scaleY(206), scaleX(96), scaleY(80), null);
+                case 25 -> g.drawImage(gDrop, scaleX(2416), scaleY(208), scaleX(96), scaleY(80), null);
+                case 26 -> g.drawImage(gDrop, scaleX(2565), scaleY(200), scaleX(96), scaleY(80), null);
+                case 27 -> g.drawImage(gDrop, scaleX(2517), scaleY(326), scaleX(96), scaleY(80), null);
+                case 28 -> g.drawImage(gDrop, scaleX(2610), scaleY(437), scaleX(96), scaleY(80), null);
+                case 29 -> g.drawImage(gDrop, scaleX(2513), scaleY(542), scaleX(96), scaleY(80), null);
+                case 30 -> g.drawImage(gDrop, scaleX(2636), scaleY(649), scaleX(96), scaleY(80), null);
+                case 31 -> g.drawImage(gDrop, scaleX(2550), scaleY(773), scaleX(96), scaleY(80), null);
+                case 32 -> g.drawImage(gDrop, scaleX(2669), scaleY(892), scaleX(96), scaleY(80), null);
+                case 33 -> g.drawImage(gDrop, scaleX(2593), scaleY(1005), scaleX(96), scaleY(80), null);
+                case 34 -> g.drawImage(gDrop, scaleX(2683), scaleY(1120), scaleX(96), scaleY(80), null);
+                case 35 -> g.drawImage(gDrop, scaleX(2592), scaleY(1242), scaleX(96), scaleY(80), null);
+                case 36 -> g.drawImage(gDrop, scaleX(2729), scaleY(1380), scaleX(96), scaleY(80), null);
+                case 37 -> g.drawImage(gDrop, scaleX(2736), scaleY(1549), scaleX(96), scaleY(80), null);
+                case 38 -> g.drawImage(gDrop, scaleX(2555), scaleY(1542), scaleX(96), scaleY(80), null);
+                case 39 -> g.drawImage(gDrop, scaleX(2364), scaleY(1546), scaleX(96), scaleY(80), null);
+                case 40 -> g.drawImage(gDrop, scaleX(2170), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 41 -> g.drawImage(gDrop, scaleX(2000), scaleY(1541), scaleX(96), scaleY(80), null);
+                case 42 -> g.drawImage(gDrop, scaleX(1816), scaleY(1541), scaleX(96), scaleY(80), null);
+                case 43 -> g.drawImage(gDrop, scaleX(1630), scaleY(1542), scaleX(96), scaleY(80), null);
+                case 44 -> g.drawImage(gDrop, scaleX(1445), scaleY(1548), scaleX(96), scaleY(80), null);
+                case 45 -> g.drawImage(gDrop, scaleX(1247), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 46 -> g.drawImage(gDrop, scaleX(1079), scaleY(1543), scaleX(96), scaleY(80), null);
+                case 47 -> g.drawImage(gDrop, scaleX(906), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 48 -> g.drawImage(gDrop, scaleX(727), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 49 -> g.drawImage(gDrop, scaleX(538), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 50 -> g.drawImage(gDrop, scaleX(345), scaleY(1535), scaleX(96), scaleY(80), null);
+                default -> {
+                }
+            }
 
             // Render Yellow Drop (Spot 0 is starting position)
             // Render Yellow Drop (Spot 0 is starting position)
-            if (yDSpot == 0) { g.drawImage(yDrop, scaleX(764), scaleY(1326), scaleX(128), scaleY(106), null); }
-            else if (yDSpot == 1) { g.drawImage(yDrop, scaleX(174), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 2) { g.drawImage(yDrop, scaleX(208), scaleY(1368), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 3) { g.drawImage(yDrop, scaleX(320), scaleY(1242), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 4) { g.drawImage(yDrop, scaleX(241), scaleY(1113), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 5) { g.drawImage(yDrop, scaleX(333), scaleY(985), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 6) { g.drawImage(yDrop, scaleX(264), scaleY(877), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 7) { g.drawImage(yDrop, scaleX(388), scaleY(764), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 8) { g.drawImage(yDrop, scaleX(293), scaleY(648), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 9) { g.drawImage(yDrop, scaleX(421), scaleY(540), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 10) { g.drawImage(yDrop, scaleX(306), scaleY(425), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 11) { g.drawImage(yDrop, scaleX(410), scaleY(313), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 12) { g.drawImage(yDrop, scaleX(347), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 13) { g.drawImage(yDrop, scaleX(513), scaleY(194), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 14) { g.drawImage(yDrop, scaleX(663), scaleY(196), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 15) { g.drawImage(yDrop, scaleX(828), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 16) { g.drawImage(yDrop, scaleX(984), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 17) { g.drawImage(yDrop, scaleX(1137), scaleY(204), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 18) { g.drawImage(yDrop, scaleX(1287), scaleY(197), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 19) { g.drawImage(yDrop, scaleX(1460), scaleY(202), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 20) { g.drawImage(yDrop, scaleX(1602), scaleY(197), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 21) { g.drawImage(yDrop, scaleX(1783), scaleY(195), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 22) { g.drawImage(yDrop, scaleX(1926), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 23) { g.drawImage(yDrop, scaleX(2087), scaleY(205), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 24) { g.drawImage(yDrop, scaleX(2245), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 25) { g.drawImage(yDrop, scaleX(2416), scaleY(208), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 26) { g.drawImage(yDrop, scaleX(2565), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 27) { g.drawImage(yDrop, scaleX(2517), scaleY(326), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 28) { g.drawImage(yDrop, scaleX(2610), scaleY(437), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 29) { g.drawImage(yDrop, scaleX(2513), scaleY(542), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 30) { g.drawImage(yDrop, scaleX(2636), scaleY(649), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 31) { g.drawImage(yDrop, scaleX(2550), scaleY(773), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 32) { g.drawImage(yDrop, scaleX(2669), scaleY(892), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 33) { g.drawImage(yDrop, scaleX(2593), scaleY(1005), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 34) { g.drawImage(yDrop, scaleX(2683), scaleY(1120), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 35) { g.drawImage(yDrop, scaleX(2592), scaleY(1242), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 36) { g.drawImage(yDrop, scaleX(2729), scaleY(1380), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 37) { g.drawImage(yDrop, scaleX(2736), scaleY(1549), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 38) { g.drawImage(yDrop, scaleX(2555), scaleY(1542), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 39) { g.drawImage(yDrop, scaleX(2364), scaleY(1546), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 40) { g.drawImage(yDrop, scaleX(2170), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 41) { g.drawImage(yDrop, scaleX(2000), scaleY(1541), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 42) { g.drawImage(yDrop, scaleX(1816), scaleY(1541), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 43) { g.drawImage(yDrop, scaleX(1630), scaleY(1542), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 44) { g.drawImage(yDrop, scaleX(1445), scaleY(1548), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 45) { g.drawImage(yDrop, scaleX(1247), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 46) { g.drawImage(yDrop, scaleX(1079), scaleY(1543), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 47) { g.drawImage(yDrop, scaleX(906), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 48) { g.drawImage(yDrop, scaleX(727), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 49) { g.drawImage(yDrop, scaleX(538), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (yDSpot == 50) { g.drawImage(yDrop, scaleX(345), scaleY(1535), scaleX(96), scaleY(80), null); }
+            switch (yDSpot) {
+                case 0 -> g.drawImage(yDrop, scaleX(764), scaleY(1326), scaleX(128), scaleY(106), null);
+                case 1 -> g.drawImage(yDrop, scaleX(174), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 2 -> g.drawImage(yDrop, scaleX(208), scaleY(1368), scaleX(96), scaleY(80), null);
+                case 3 -> g.drawImage(yDrop, scaleX(320), scaleY(1242), scaleX(96), scaleY(80), null);
+                case 4 -> g.drawImage(yDrop, scaleX(241), scaleY(1113), scaleX(96), scaleY(80), null);
+                case 5 -> g.drawImage(yDrop, scaleX(333), scaleY(985), scaleX(96), scaleY(80), null);
+                case 6 -> g.drawImage(yDrop, scaleX(264), scaleY(877), scaleX(96), scaleY(80), null);
+                case 7 -> g.drawImage(yDrop, scaleX(388), scaleY(764), scaleX(96), scaleY(80), null);
+                case 8 -> g.drawImage(yDrop, scaleX(293), scaleY(648), scaleX(96), scaleY(80), null);
+                case 9 -> g.drawImage(yDrop, scaleX(421), scaleY(540), scaleX(96), scaleY(80), null);
+                case 10 -> g.drawImage(yDrop, scaleX(306), scaleY(425), scaleX(96), scaleY(80), null);
+                case 11 -> g.drawImage(yDrop, scaleX(410), scaleY(313), scaleX(96), scaleY(80), null);
+                case 12 -> g.drawImage(yDrop, scaleX(347), scaleY(206), scaleX(96), scaleY(80), null);
+                case 13 -> g.drawImage(yDrop, scaleX(513), scaleY(194), scaleX(96), scaleY(80), null);
+                case 14 -> g.drawImage(yDrop, scaleX(663), scaleY(196), scaleX(96), scaleY(80), null);
+                case 15 -> g.drawImage(yDrop, scaleX(828), scaleY(200), scaleX(96), scaleY(80), null);
+                case 16 -> g.drawImage(yDrop, scaleX(984), scaleY(206), scaleX(96), scaleY(80), null);
+                case 17 -> g.drawImage(yDrop, scaleX(1137), scaleY(204), scaleX(96), scaleY(80), null);
+                case 18 -> g.drawImage(yDrop, scaleX(1287), scaleY(197), scaleX(96), scaleY(80), null);
+                case 19 -> g.drawImage(yDrop, scaleX(1460), scaleY(202), scaleX(96), scaleY(80), null);
+                case 20 -> g.drawImage(yDrop, scaleX(1602), scaleY(197), scaleX(96), scaleY(80), null);
+                case 21 -> g.drawImage(yDrop, scaleX(1783), scaleY(195), scaleX(96), scaleY(80), null);
+                case 22 -> g.drawImage(yDrop, scaleX(1926), scaleY(200), scaleX(96), scaleY(80), null);
+                case 23 -> g.drawImage(yDrop, scaleX(2087), scaleY(205), scaleX(96), scaleY(80), null);
+                case 24 -> g.drawImage(yDrop, scaleX(2245), scaleY(206), scaleX(96), scaleY(80), null);
+                case 25 -> g.drawImage(yDrop, scaleX(2416), scaleY(208), scaleX(96), scaleY(80), null);
+                case 26 -> g.drawImage(yDrop, scaleX(2565), scaleY(200), scaleX(96), scaleY(80), null);
+                case 27 -> g.drawImage(yDrop, scaleX(2517), scaleY(326), scaleX(96), scaleY(80), null);
+                case 28 -> g.drawImage(yDrop, scaleX(2610), scaleY(437), scaleX(96), scaleY(80), null);
+                case 29 -> g.drawImage(yDrop, scaleX(2513), scaleY(542), scaleX(96), scaleY(80), null);
+                case 30 -> g.drawImage(yDrop, scaleX(2636), scaleY(649), scaleX(96), scaleY(80), null);
+                case 31 -> g.drawImage(yDrop, scaleX(2550), scaleY(773), scaleX(96), scaleY(80), null);
+                case 32 -> g.drawImage(yDrop, scaleX(2669), scaleY(892), scaleX(96), scaleY(80), null);
+                case 33 -> g.drawImage(yDrop, scaleX(2593), scaleY(1005), scaleX(96), scaleY(80), null);
+                case 34 -> g.drawImage(yDrop, scaleX(2683), scaleY(1120), scaleX(96), scaleY(80), null);
+                case 35 -> g.drawImage(yDrop, scaleX(2592), scaleY(1242), scaleX(96), scaleY(80), null);
+                case 36 -> g.drawImage(yDrop, scaleX(2729), scaleY(1380), scaleX(96), scaleY(80), null);
+                case 37 -> g.drawImage(yDrop, scaleX(2736), scaleY(1549), scaleX(96), scaleY(80), null);
+                case 38 -> g.drawImage(yDrop, scaleX(2555), scaleY(1542), scaleX(96), scaleY(80), null);
+                case 39 -> g.drawImage(yDrop, scaleX(2364), scaleY(1546), scaleX(96), scaleY(80), null);
+                case 40 -> g.drawImage(yDrop, scaleX(2170), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 41 -> g.drawImage(yDrop, scaleX(2000), scaleY(1541), scaleX(96), scaleY(80), null);
+                case 42 -> g.drawImage(yDrop, scaleX(1816), scaleY(1541), scaleX(96), scaleY(80), null);
+                case 43 -> g.drawImage(yDrop, scaleX(1630), scaleY(1542), scaleX(96), scaleY(80), null);
+                case 44 -> g.drawImage(yDrop, scaleX(1445), scaleY(1548), scaleX(96), scaleY(80), null);
+                case 45 -> g.drawImage(yDrop, scaleX(1247), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 46 -> g.drawImage(yDrop, scaleX(1079), scaleY(1543), scaleX(96), scaleY(80), null);
+                case 47 -> g.drawImage(yDrop, scaleX(906), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 48 -> g.drawImage(yDrop, scaleX(727), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 49 -> g.drawImage(yDrop, scaleX(538), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 50 -> g.drawImage(yDrop, scaleX(345), scaleY(1535), scaleX(96), scaleY(80), null);
+                default -> {
+                }
+            }
 
             // Render Blue Drop (Spot 0 is starting position)
             // Render Blue Drop (Spot 0 is starting position)
-            if (bDSpot == 0) { g.drawImage(bDrop, scaleX(532), scaleY(1326), scaleX(124), scaleY(100), null); }
-            else if (bDSpot == 1) { g.drawImage(bDrop, scaleX(174), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 2) { g.drawImage(bDrop, scaleX(208), scaleY(1368), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 3) { g.drawImage(bDrop, scaleX(320), scaleY(1242), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 4) { g.drawImage(bDrop, scaleX(241), scaleY(1113), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 5) { g.drawImage(bDrop, scaleX(333), scaleY(985), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 6) { g.drawImage(bDrop, scaleX(264), scaleY(877), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 7) { g.drawImage(bDrop, scaleX(388), scaleY(764), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 8) { g.drawImage(bDrop, scaleX(293), scaleY(648), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 9) { g.drawImage(bDrop, scaleX(421), scaleY(540), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 10) { g.drawImage(bDrop, scaleX(306), scaleY(425), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 11) { g.drawImage(bDrop, scaleX(410), scaleY(313), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 12) { g.drawImage(bDrop, scaleX(347), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 13) { g.drawImage(bDrop, scaleX(513), scaleY(194), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 14) { g.drawImage(bDrop, scaleX(663), scaleY(196), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 15) { g.drawImage(bDrop, scaleX(828), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 16) { g.drawImage(bDrop, scaleX(984), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 17) { g.drawImage(bDrop, scaleX(1137), scaleY(204), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 18) { g.drawImage(bDrop, scaleX(1287), scaleY(197), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 19) { g.drawImage(bDrop, scaleX(1460), scaleY(202), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 20) { g.drawImage(bDrop, scaleX(1602), scaleY(197), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 21) { g.drawImage(bDrop, scaleX(1783), scaleY(195), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 22) { g.drawImage(bDrop, scaleX(1926), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 23) { g.drawImage(bDrop, scaleX(2087), scaleY(205), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 24) { g.drawImage(bDrop, scaleX(2245), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 25) { g.drawImage(bDrop, scaleX(2416), scaleY(208), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 26) { g.drawImage(bDrop, scaleX(2565), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 27) { g.drawImage(bDrop, scaleX(2517), scaleY(326), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 28) { g.drawImage(bDrop, scaleX(2610), scaleY(437), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 29) { g.drawImage(bDrop, scaleX(2513), scaleY(542), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 30) { g.drawImage(bDrop, scaleX(2636), scaleY(649), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 31) { g.drawImage(bDrop, scaleX(2550), scaleY(773), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 32) { g.drawImage(bDrop, scaleX(2669), scaleY(892), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 33) { g.drawImage(bDrop, scaleX(2593), scaleY(1005), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 34) { g.drawImage(bDrop, scaleX(2683), scaleY(1120), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 35) { g.drawImage(bDrop, scaleX(2592), scaleY(1242), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 36) { g.drawImage(bDrop, scaleX(2729), scaleY(1380), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 37) { g.drawImage(bDrop, scaleX(2736), scaleY(1549), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 38) { g.drawImage(bDrop, scaleX(2555), scaleY(1542), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 39) { g.drawImage(bDrop, scaleX(2364), scaleY(1546), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 40) { g.drawImage(bDrop, scaleX(2170), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 41) { g.drawImage(bDrop, scaleX(2000), scaleY(1541), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 42) { g.drawImage(bDrop, scaleX(1816), scaleY(1541), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 43) { g.drawImage(bDrop, scaleX(1630), scaleY(1542), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 44) { g.drawImage(bDrop, scaleX(1445), scaleY(1548), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 45) { g.drawImage(bDrop, scaleX(1247), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 46) { g.drawImage(bDrop, scaleX(1079), scaleY(1543), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 47) { g.drawImage(bDrop, scaleX(906), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 49) { g.drawImage(bDrop, scaleX(538), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (bDSpot == 50) { g.drawImage(bDrop, scaleX(345), scaleY(1535), scaleX(96), scaleY(80), null); }
+            switch (bDSpot) {
+                case 0 -> g.drawImage(bDrop, scaleX(532), scaleY(1326), scaleX(124), scaleY(100), null);
+                case 1 -> g.drawImage(bDrop, scaleX(174), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 2 -> g.drawImage(bDrop, scaleX(208), scaleY(1368), scaleX(96), scaleY(80), null);
+                case 3 -> g.drawImage(bDrop, scaleX(320), scaleY(1242), scaleX(96), scaleY(80), null);
+                case 4 -> g.drawImage(bDrop, scaleX(241), scaleY(1113), scaleX(96), scaleY(80), null);
+                case 5 -> g.drawImage(bDrop, scaleX(333), scaleY(985), scaleX(96), scaleY(80), null);
+                case 6 -> g.drawImage(bDrop, scaleX(264), scaleY(877), scaleX(96), scaleY(80), null);
+                case 7 -> g.drawImage(bDrop, scaleX(388), scaleY(764), scaleX(96), scaleY(80), null);
+                case 8 -> g.drawImage(bDrop, scaleX(293), scaleY(648), scaleX(96), scaleY(80), null);
+                case 9 -> g.drawImage(bDrop, scaleX(421), scaleY(540), scaleX(96), scaleY(80), null);
+                case 10 -> g.drawImage(bDrop, scaleX(306), scaleY(425), scaleX(96), scaleY(80), null);
+                case 11 -> g.drawImage(bDrop, scaleX(410), scaleY(313), scaleX(96), scaleY(80), null);
+                case 12 -> g.drawImage(bDrop, scaleX(347), scaleY(206), scaleX(96), scaleY(80), null);
+                case 13 -> g.drawImage(bDrop, scaleX(513), scaleY(194), scaleX(96), scaleY(80), null);
+                case 14 -> g.drawImage(bDrop, scaleX(663), scaleY(196), scaleX(96), scaleY(80), null);
+                case 15 -> g.drawImage(bDrop, scaleX(828), scaleY(200), scaleX(96), scaleY(80), null);
+                case 16 -> g.drawImage(bDrop, scaleX(984), scaleY(206), scaleX(96), scaleY(80), null);
+                case 17 -> g.drawImage(bDrop, scaleX(1137), scaleY(204), scaleX(96), scaleY(80), null);
+                case 18 -> g.drawImage(bDrop, scaleX(1287), scaleY(197), scaleX(96), scaleY(80), null);
+                case 19 -> g.drawImage(bDrop, scaleX(1460), scaleY(202), scaleX(96), scaleY(80), null);
+                case 20 -> g.drawImage(bDrop, scaleX(1602), scaleY(197), scaleX(96), scaleY(80), null);
+                case 21 -> g.drawImage(bDrop, scaleX(1783), scaleY(195), scaleX(96), scaleY(80), null);
+                case 22 -> g.drawImage(bDrop, scaleX(1926), scaleY(200), scaleX(96), scaleY(80), null);
+                case 23 -> g.drawImage(bDrop, scaleX(2087), scaleY(205), scaleX(96), scaleY(80), null);
+                case 24 -> g.drawImage(bDrop, scaleX(2245), scaleY(206), scaleX(96), scaleY(80), null);
+                case 25 -> g.drawImage(bDrop, scaleX(2416), scaleY(208), scaleX(96), scaleY(80), null);
+                case 26 -> g.drawImage(bDrop, scaleX(2565), scaleY(200), scaleX(96), scaleY(80), null);
+                case 27 -> g.drawImage(bDrop, scaleX(2517), scaleY(326), scaleX(96), scaleY(80), null);
+                case 28 -> g.drawImage(bDrop, scaleX(2610), scaleY(437), scaleX(96), scaleY(80), null);
+                case 29 -> g.drawImage(bDrop, scaleX(2513), scaleY(542), scaleX(96), scaleY(80), null);
+                case 30 -> g.drawImage(bDrop, scaleX(2636), scaleY(649), scaleX(96), scaleY(80), null);
+                case 31 -> g.drawImage(bDrop, scaleX(2550), scaleY(773), scaleX(96), scaleY(80), null);
+                case 32 -> g.drawImage(bDrop, scaleX(2669), scaleY(892), scaleX(96), scaleY(80), null);
+                case 33 -> g.drawImage(bDrop, scaleX(2593), scaleY(1005), scaleX(96), scaleY(80), null);
+                case 34 -> g.drawImage(bDrop, scaleX(2683), scaleY(1120), scaleX(96), scaleY(80), null);
+                case 35 -> g.drawImage(bDrop, scaleX(2592), scaleY(1242), scaleX(96), scaleY(80), null);
+                case 36 -> g.drawImage(bDrop, scaleX(2729), scaleY(1380), scaleX(96), scaleY(80), null);
+                case 37 -> g.drawImage(bDrop, scaleX(2736), scaleY(1549), scaleX(96), scaleY(80), null);
+                case 38 -> g.drawImage(bDrop, scaleX(2555), scaleY(1542), scaleX(96), scaleY(80), null);
+                case 39 -> g.drawImage(bDrop, scaleX(2364), scaleY(1546), scaleX(96), scaleY(80), null);
+                case 40 -> g.drawImage(bDrop, scaleX(2170), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 41 -> g.drawImage(bDrop, scaleX(2000), scaleY(1541), scaleX(96), scaleY(80), null);
+                case 42 -> g.drawImage(bDrop, scaleX(1816), scaleY(1541), scaleX(96), scaleY(80), null);
+                case 43 -> g.drawImage(bDrop, scaleX(1630), scaleY(1542), scaleX(96), scaleY(80), null);
+                case 44 -> g.drawImage(bDrop, scaleX(1445), scaleY(1548), scaleX(96), scaleY(80), null);
+                case 45 -> g.drawImage(bDrop, scaleX(1247), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 46 -> g.drawImage(bDrop, scaleX(1079), scaleY(1543), scaleX(96), scaleY(80), null);
+                case 47 -> g.drawImage(bDrop, scaleX(906), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 49 -> g.drawImage(bDrop, scaleX(538), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 50 -> g.drawImage(bDrop, scaleX(345), scaleY(1535), scaleX(96), scaleY(80), null);
+                default -> {
+                }
+            }
 
             // Render Red Drop (Spot 0 is starting position)
-            // Render Red Drop (Spot 0 is starting position)
-            if (rDSpot == 0) { g.drawImage(rDrop, scaleX(768), scaleY(1134), scaleX(126), scaleY(110), null); }
-            else if (rDSpot == 1) { g.drawImage(rDrop, scaleX(174), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 2) { g.drawImage(rDrop, scaleX(208), scaleY(1368), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 3) { g.drawImage(rDrop, scaleX(320), scaleY(1242), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 4) { g.drawImage(rDrop, scaleX(241), scaleY(1113), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 5) { g.drawImage(rDrop, scaleX(333), scaleY(985), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 6) { g.drawImage(rDrop, scaleX(264), scaleY(877), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 7) { g.drawImage(rDrop, scaleX(388), scaleY(764), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 8) { g.drawImage(rDrop, scaleX(293), scaleY(648), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 9) { g.drawImage(rDrop, scaleX(421), scaleY(540), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 10) { g.drawImage(rDrop, scaleX(306), scaleY(425), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 11) { g.drawImage(rDrop, scaleX(410), scaleY(313), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 12) { g.drawImage(rDrop, scaleX(347), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 13) { g.drawImage(rDrop, scaleX(513), scaleY(194), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 14) { g.drawImage(rDrop, scaleX(663), scaleY(196), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 15) { g.drawImage(rDrop, scaleX(828), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 16) { g.drawImage(rDrop, scaleX(984), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 17) { g.drawImage(rDrop, scaleX(1137), scaleY(204), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 18) { g.drawImage(rDrop, scaleX(1287), scaleY(197), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 19) { g.drawImage(rDrop, scaleX(1460), scaleY(202), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 20) { g.drawImage(rDrop, scaleX(1602), scaleY(197), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 21) { g.drawImage(rDrop, scaleX(1783), scaleY(195), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 22) { g.drawImage(rDrop, scaleX(1926), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 23) { g.drawImage(rDrop, scaleX(2087), scaleY(205), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 24) { g.drawImage(rDrop, scaleX(2245), scaleY(206), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 25) { g.drawImage(rDrop, scaleX(2416), scaleY(208), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 26) { g.drawImage(rDrop, scaleX(2565), scaleY(200), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 27) { g.drawImage(rDrop, scaleX(2517), scaleY(326), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 28) { g.drawImage(rDrop, scaleX(2610), scaleY(437), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 29) { g.drawImage(rDrop, scaleX(2513), scaleY(542), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 30) { g.drawImage(rDrop, scaleX(2636), scaleY(649), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 31) { g.drawImage(rDrop, scaleX(2550), scaleY(773), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 32) { g.drawImage(rDrop, scaleX(2669), scaleY(892), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 33) { g.drawImage(rDrop, scaleX(2593), scaleY(1005), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 34) { g.drawImage(rDrop, scaleX(2683), scaleY(1120), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 35) { g.drawImage(rDrop, scaleX(2592), scaleY(1242), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 36) { g.drawImage(rDrop, scaleX(2729), scaleY(1380), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 37) { g.drawImage(rDrop, scaleX(2736), scaleY(1549), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 38) { g.drawImage(rDrop, scaleX(2555), scaleY(1542), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 39) { g.drawImage(rDrop, scaleX(2364), scaleY(1546), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 40) { g.drawImage(rDrop, scaleX(2170), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 41) { g.drawImage(rDrop, scaleX(2000), scaleY(1541), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 42) { g.drawImage(rDrop, scaleX(1816), scaleY(1541), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 43) { g.drawImage(rDrop, scaleX(1630), scaleY(1542), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 44) { g.drawImage(rDrop, scaleX(1445), scaleY(1548), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 45) { g.drawImage(rDrop, scaleX(1247), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 46) { g.drawImage(rDrop, scaleX(1079), scaleY(1543), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 47) { g.drawImage(rDrop, scaleX(906), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 48) { g.drawImage(rDrop, scaleX(727), scaleY(1544), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 49) { g.drawImage(rDrop, scaleX(538), scaleY(1535), scaleX(96), scaleY(80), null); }
-            else if (rDSpot == 50) { g.drawImage(rDrop, scaleX(345), scaleY(1535), scaleX(96), scaleY(80), null); }
+            switch (rDSpot) {
+                case 0 -> g.drawImage(rDrop, scaleX(768), scaleY(1134), scaleX(126), scaleY(110), null);
+                case 1 -> g.drawImage(rDrop, scaleX(174), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 2 -> g.drawImage(rDrop, scaleX(208), scaleY(1368), scaleX(96), scaleY(80), null);
+                case 3 -> g.drawImage(rDrop, scaleX(320), scaleY(1242), scaleX(96), scaleY(80), null);
+                case 4 -> g.drawImage(rDrop, scaleX(241), scaleY(1113), scaleX(96), scaleY(80), null);
+                case 5 -> g.drawImage(rDrop, scaleX(333), scaleY(985), scaleX(96), scaleY(80), null);
+                case 6 -> g.drawImage(rDrop, scaleX(264), scaleY(877), scaleX(96), scaleY(80), null);
+                case 7 -> g.drawImage(rDrop, scaleX(388), scaleY(764), scaleX(96), scaleY(80), null);
+                case 8 -> g.drawImage(rDrop, scaleX(293), scaleY(648), scaleX(96), scaleY(80), null);
+                case 9 -> g.drawImage(rDrop, scaleX(421), scaleY(540), scaleX(96), scaleY(80), null);
+                case 10 -> g.drawImage(rDrop, scaleX(306), scaleY(425), scaleX(96), scaleY(80), null);
+                case 11 -> g.drawImage(rDrop, scaleX(410), scaleY(313), scaleX(96), scaleY(80), null);
+                case 12 -> g.drawImage(rDrop, scaleX(347), scaleY(206), scaleX(96), scaleY(80), null);
+                case 13 -> g.drawImage(rDrop, scaleX(513), scaleY(194), scaleX(96), scaleY(80), null);
+                case 14 -> g.drawImage(rDrop, scaleX(663), scaleY(196), scaleX(96), scaleY(80), null);
+                case 15 -> g.drawImage(rDrop, scaleX(828), scaleY(200), scaleX(96), scaleY(80), null);
+                case 16 -> g.drawImage(rDrop, scaleX(984), scaleY(206), scaleX(96), scaleY(80), null);
+                case 17 -> g.drawImage(rDrop, scaleX(1137), scaleY(204), scaleX(96), scaleY(80), null);
+                case 18 -> g.drawImage(rDrop, scaleX(1287), scaleY(197), scaleX(96), scaleY(80), null);
+                case 19 -> g.drawImage(rDrop, scaleX(1460), scaleY(202), scaleX(96), scaleY(80), null);
+                case 20 -> g.drawImage(rDrop, scaleX(1602), scaleY(197), scaleX(96), scaleY(80), null);
+                case 21 -> g.drawImage(rDrop, scaleX(1783), scaleY(195), scaleX(96), scaleY(80), null);
+                case 22 -> g.drawImage(rDrop, scaleX(1926), scaleY(200), scaleX(96), scaleY(80), null);
+                case 23 -> g.drawImage(rDrop, scaleX(2087), scaleY(205), scaleX(96), scaleY(80), null);
+                case 24 -> g.drawImage(rDrop, scaleX(2245), scaleY(206), scaleX(96), scaleY(80), null);
+                case 25 -> g.drawImage(rDrop, scaleX(2416), scaleY(208), scaleX(96), scaleY(80), null);
+                case 26 -> g.drawImage(rDrop, scaleX(2565), scaleY(200), scaleX(96), scaleY(80), null);
+                case 27 -> g.drawImage(rDrop, scaleX(2517), scaleY(326), scaleX(96), scaleY(80), null);
+                case 28 -> g.drawImage(rDrop, scaleX(2610), scaleY(437), scaleX(96), scaleY(80), null);
+                case 29 -> g.drawImage(rDrop, scaleX(2513), scaleY(542), scaleX(96), scaleY(80), null);
+                case 30 -> g.drawImage(rDrop, scaleX(2636), scaleY(649), scaleX(96), scaleY(80), null);
+                case 31 -> g.drawImage(rDrop, scaleX(2550), scaleY(773), scaleX(96), scaleY(80), null);
+                case 32 -> g.drawImage(rDrop, scaleX(2669), scaleY(892), scaleX(96), scaleY(80), null);
+                case 33 -> g.drawImage(rDrop, scaleX(2593), scaleY(1005), scaleX(96), scaleY(80), null);
+                case 34 -> g.drawImage(rDrop, scaleX(2683), scaleY(1120), scaleX(96), scaleY(80), null);
+                case 35 -> g.drawImage(rDrop, scaleX(2592), scaleY(1242), scaleX(96), scaleY(80), null);
+                case 36 -> g.drawImage(rDrop, scaleX(2729), scaleY(1380), scaleX(96), scaleY(80), null);
+                case 37 -> g.drawImage(rDrop, scaleX(2736), scaleY(1549), scaleX(96), scaleY(80), null);
+                case 38 -> g.drawImage(rDrop, scaleX(2555), scaleY(1542), scaleX(96), scaleY(80), null);
+                case 39 -> g.drawImage(rDrop, scaleX(2364), scaleY(1546), scaleX(96), scaleY(80), null);
+                case 40 -> g.drawImage(rDrop, scaleX(2170), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 41 -> g.drawImage(rDrop, scaleX(2000), scaleY(1541), scaleX(96), scaleY(80), null);
+                case 42 -> g.drawImage(rDrop, scaleX(1816), scaleY(1541), scaleX(96), scaleY(80), null);
+                case 43 -> g.drawImage(rDrop, scaleX(1630), scaleY(1542), scaleX(96), scaleY(80), null);
+                case 44 -> g.drawImage(rDrop, scaleX(1445), scaleY(1548), scaleX(96), scaleY(80), null);
+                case 45 -> g.drawImage(rDrop, scaleX(1247), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 46 -> g.drawImage(rDrop, scaleX(1079), scaleY(1543), scaleX(96), scaleY(80), null);
+                case 47 -> g.drawImage(rDrop, scaleX(906), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 48 -> g.drawImage(rDrop, scaleX(727), scaleY(1544), scaleX(96), scaleY(80), null);
+                case 49 -> g.drawImage(rDrop, scaleX(538), scaleY(1535), scaleX(96), scaleY(80), null);
+                case 50 -> g.drawImage(rDrop, scaleX(345), scaleY(1535), scaleX(96), scaleY(80), null);
+                default -> {
+                }
+            }
         } 
         else if (choice.startsWith("rPg")) 
         {
@@ -724,16 +732,11 @@ private int toBaseY(int mouseY) {
     }
 
     public void mousePressed(MouseEvent e) 
-    {
-        public void mousePressed(MouseEvent e) 
-        {
-            int x = toBaseX(e.getX());
-            int y = toBaseY(e.getY());
+    { 
+        int x = toBaseX(e.getX());
+        int y = toBaseY(e.getY());
         
         System.out.println("Clicked (Base 3024x1964) -> X: " + x + ", Y: " + y);
-
-        int x = e.getX();
-        int y = e.getY();
         
         System.out.println("Clicked -> X: " + x + ", Y: " + y);
 
@@ -843,10 +846,10 @@ private int toBaseY(int mouseY) {
             if (x >= 171 && x <= 533 && y >= 155 && y <= 511)
             {
                 numPlayers = 1;
-                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -859,10 +862,10 @@ private int toBaseY(int mouseY) {
             else if (x >= 116 && x <= 597 && y >= 533 && y <= 909)
             {
                 numPlayers = 2;
-                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -874,10 +877,10 @@ private int toBaseY(int mouseY) {
             else if (x >= 836 && x <= 1375 && y >= 142 && y <= 530)
             {
                 numPlayers = 3;
-                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -889,10 +892,10 @@ private int toBaseY(int mouseY) {
             else if (x >= 839 && x <= 1331 && y >= 547 && y <= 912)
             {
                 numPlayers = 4;
-                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -928,22 +931,26 @@ private int toBaseY(int mouseY) {
                 {
                 	if(selectedSet == 4)
                 	{
-                		choice = selectedMarket = "bPhase24";
+                		//choice = selectedMarket = "bPhase24";
+                        temp.setStartBrewing(true);
                 		System.out.println("1-2 Players, Set4");
                 	}
                 	if(selectedSet == 3)
                 	{
-                		choice = selectedMarket = "bPhase23";
+                        temp.setStartBrewing(true);
+                		//choice = selectedMarket = "bPhase23";
                 		System.out.println("1-2 Players, Set3");
                 	}
                 	if(selectedSet == 2)
                 	{
-                		choice = selectedMarket = "bPhase22";
+                        temp.setStartBrewing(true);
+                		//choice = selectedMarket = "bPhase22";
                 		System.out.println("1-2 Players, Set2");
                 	}
                 	if(selectedSet == 1)
                 	{
-                		choice = selectedMarket = "bPhase21";
+                        temp.setStartBrewing(true);
+                		//choice = selectedMarket = "bPhase21";
                 		System.out.println("1-2 Players, Set1");
                 	}
                 }
@@ -951,22 +958,26 @@ private int toBaseY(int mouseY) {
                 {
                 	if(selectedSet == 4)
                 	{
-                		choice = selectedMarket = "bPhase34";
+                        temp.setStartBrewing(true);
+                		//choice = selectedMarket = "bPhase34";
                 		System.out.println("3-4 Players, Set4");
                 	}
                 	if(selectedSet == 3)
                 	{
-                		choice = selectedMarket = "bPhase33";
+                        temp.setStartBrewing(true);
+                		//choice = selectedMarket = "bPhase33";
                 		System.out.println("3-4 Players, Set3");
                 	}
                 	if(selectedSet == 2)
                 	{
-                		choice = selectedMarket = "bPhase32";
+                        temp.setStartBrewing(true);
+                		//choice = selectedMarket = "bPhase32";
                 		System.out.println("3-4 Players, Set2");
                 	}
                 	if(selectedSet == 1)
                 	{
-                		choice = selectedMarket = "bPhase31";
+                        temp.setStartBrewing(true);
+                		//choice = selectedMarket = "bPhase31";
                 		System.out.println("3-4 Players, Set1");
                 	}
                 }
