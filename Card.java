@@ -1,6 +1,4 @@
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.List;
 
 public class Card {
     public int cardNum;
@@ -23,7 +21,7 @@ public class Card {
         switch (cardNum) {
             case 1:
                 for (Player p : game.players) { 
-                    p.moveDroplet(2); 
+                    p.moveDrop(2); 
                 }
                 break;
             case 2:
@@ -73,7 +71,7 @@ public class Card {
             case 18:
                 for (Player p : game.players) {
                     if (p.hasWhiteChipSum(7)) {
-                        p.moveDroplet(1);
+                        p.moveDrop(1);
                     }
                 }
                 break;

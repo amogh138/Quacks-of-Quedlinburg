@@ -246,6 +246,7 @@ public class Player {
     public List<Ingredient> getPot() { return pot; }
     public List<Ingredient> getBoughtThisRound() { return boughtThisRound; }
     public int getPosition() { return this.position; }
+    public int getStartPosition() {return this.startPosition; }
     public int getCherryBombTotal() { return this.cherryBombTotal; }
     public int getCoins() { return this.coins; }
     public int getPoints() { return this.points; }
@@ -261,10 +262,6 @@ public class Player {
     public boolean hasLastSpaceBonus() { return hasLastSpaceBonus; }
     public boolean isAppliedMovementBonus() { return appliedMovementBonus; }
     public int getMovementBonusValue() { return movementBonusValue; }
-    
-    public void moveDroplet(int n) {
-        startPosition += n;
-    }
 
     public void setBrewing(boolean b)
     {
