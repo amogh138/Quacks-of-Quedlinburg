@@ -12,6 +12,27 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     private int numPlayers = 4;
     private int[] xSpots;
     private int[] ySpots;
+    // Original design resolution
+    private static final double BASE_W = 3024.0;
+    private static final double BASE_H = 1964.0;
+
+    // Convert a 3024x1964 coordinate to the current panel size (for drawing)
+    private int scaleX(double origX) {
+        return (int) Math.round(origX * (getWidth() / BASE_W));
+    }
+
+    private int scaleY(double origY) {
+        return (int) Math.round(origY * (getHeight() / BASE_H));
+    }
+
+    // Convert a mouse click on the current panel back to 3024x1964 space (for hitboxes)
+    private int toBaseX(int mouseX) {
+        return (int) Math.round(mouseX * (BASE_W / getWidth()));
+    }
+
+    private int toBaseY(int mouseY) {
+        return (int) Math.round(mouseY * (BASE_H / getHeight()));
+    }
 
     public QuacksBrewPanel(Game game) {
         this.game = game;
@@ -28,11 +49,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             greenRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenRattail"));
             redFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/RedFlask"));
             yellowFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowFlask"));
-            yellowRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowRattail"));
-            rDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/RedDrop"));
-            bDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/BlueDrop"));
-            gDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenDrop"));
-            yDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowDrop"));
+            yellowRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/yellowFlask"));
 
         } catch (Exception e) {
             System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
@@ -128,7 +145,9 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             if(yPot != null)
             {
                 g.drawImage(yPot, 1219/2, 905/2, 1027/2, 755/2, null);
-            }        
+            }
+
+        
     }
 
     public void drawBrewButtons(Graphics g) {
