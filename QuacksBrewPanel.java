@@ -8,7 +8,7 @@ import javax.swing.*;
 public class QuacksBrewPanel extends JPanel implements MouseListener {
     private Game game;
     private BufferedImage background, board, rPot, bPot, gPot, yPot;
-    private BufferedImage rDrop, bDrop, gDrop, yDrop, busted;
+    private BufferedImage blueFlask, blueRattail, greenFlask, greenRattail, redFlask, redRattail, yellowFlask, yellowRattail;
     private int numPlayers = 4;
     private int[] xSpots;
     private int[] ySpots;
@@ -22,11 +22,14 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             bPot = ImageIO.read(QuacksBrewPanel.class.getResource("Image/BluePot.png"));
             gPot = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenPot.png"));
             yPot = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowPot.png"));
-            rDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/rDrop.png"));
-            bDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/bDrop.png"));
-            gDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/gDrop.png"));
-            yDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/yDrop.png"));
-            busted = ImageIO.read(QuacksBrewPanel.class.getResource("Image/busted.png"));
+            blueFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/BlueFlask"));
+            blueRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/BlueRattail"));
+            greenFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenFlask"));
+            greenRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenRattail"));
+            redFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/RedFlask"));
+            yellowFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowFlask"));
+            yellowRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/yellowFlask"));
+
         } catch (Exception e) {
             System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
         }
@@ -74,7 +77,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             drawGameOver(g);
         }
     }
-
     public void drawHeader(Graphics g) {
         String phase = "Waiting";
         Player cPlay = game.getCurrentPlayer();
@@ -104,8 +106,8 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     }
 
     public void drawPots(Graphics g) {
-        if (numPlayers == 4) {
-            xSpots = new int[]{93/2, 1219/2, 93/2, 1219/2};
+
+        xSpots = new int[]{93/2, 1219/2, 93/2, 1219/2};
             ySpots = new int[]{106/2, 106/2, 905/2, 905/2};
             if(gPot != null)
             {
@@ -123,48 +125,11 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             {
                 g.drawImage(yPot, 1219/2, 905/2, 1027/2, 755/2, null);
             }
-        }
-        if (numPlayers == 3) {
-            xSpots = new int[]{99/2, 1195/2, 594/2};
-            ySpots = new int[]{106/2, 106/2, 1008/2};
-            if(gPot != null)
-            {
-                g.drawImage(gPot, 93/2, 106/2, 1120/2, 861/2, null);
-            }
-            if(bPot != null)
-            {
-                g.drawImage(bPot, 1195/2, 106/2, 990/2, 850/2, null);
-            }
-            if(rPot!= null)
-            {             
-                g.drawImage(rPot, 594/2, 1008/2, 990/2, 850/2, null);
-            }
-        }
-        if (numPlayers == 2) {
-            xSpots = new int[]{47/2, 1185/2};
-            ySpots = new int[]{84/2, 903/2};
-            if(gPot != null)
-            {
-                g.drawImage(gPot, 47/2, 84/2, 1103/2, 755/2, null);
-            }
-            if(yPot != null)
-            {
-                g.drawImage(yPot, 1185/2, 903/2, 1027/2, 755/2, null);
-            }
-        }
-        if (numPlayers == 1) {
-            xSpots = new int[]{47/2, 1185/2};
-            ySpots = new int[]{84/2, 903/2};
-            if(gPot != null)
-            {
-                g.drawImage(gPot, 47/2, 84/2, 1103/2, 755/2, null);
-            }
-            if(yPot != null)
-            {
-                g.drawImage(yPot, 1185/2, 903/2, 1027/2, 755/2, null);
-            }
-        }
+
+        
     }
+
+
 
     public void drawBrewButtons(Graphics g) {
         g.setColor(new Color(40, 140, 60));
