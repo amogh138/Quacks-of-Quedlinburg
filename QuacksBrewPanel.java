@@ -8,7 +8,7 @@ import javax.swing.*;
 public class QuacksBrewPanel extends JPanel implements MouseListener {
     private Game game;
     private BufferedImage background, board, rPot, bPot, gPot, yPot;
-    private BufferedImage blueFlask, blueRattail, greenFlask, greenRattail, redFlask, redRattail, yellowFlask, yellowRattail;
+    private BufferedImage blueFlask, blueRattail, bDrop, greenFlask, greenRattail, gDrop, redFlask, redRattail, rDrop, yellowFlask, yellowRattail, yDrop;
     private int numPlayers = 4;
     private int[] xSpots;
     private int[] ySpots;
@@ -146,8 +146,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
         
     }
-
-
 
     public void drawBrewButtons(Graphics g) {
         g.setColor(new Color(40, 140, 60));
