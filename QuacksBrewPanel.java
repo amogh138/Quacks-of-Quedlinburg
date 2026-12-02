@@ -28,7 +28,11 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             greenRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenRattail"));
             redFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/RedFlask"));
             yellowFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowFlask"));
-            yellowRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/yellowFlask"));
+            yellowRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowRattail"));
+            rDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/RedDrop"));
+            bDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/BlueDrop"));
+            gDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenDrop"));
+            yDrop = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowDrop"));
 
         } catch (Exception e) {
             System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
@@ -54,7 +58,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         if (game == null) {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial", Font.BOLD, 20));
-            g.drawString("Game instance is null!", 50, 50);
+            g.drawString("no gaem", 50, 50);
             return;
         }
 
@@ -124,9 +128,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             if(yPot != null)
             {
                 g.drawImage(yPot, 1219/2, 905/2, 1027/2, 755/2, null);
-            }
-
-        
+            }        
     }
 
     public void drawBrewButtons(Graphics g) {
