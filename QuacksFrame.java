@@ -17,8 +17,8 @@ public class QuacksFrame extends JFrame {
         super(framename);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(WIDTH, HEIGHT);
-
-        game = new Game(4, 1, startSet);
+        add(new QuacksExtraPanel());
+        /*game = new Game(4, 1, startSet);
 
         final QuacksExtraPanel ePanel = new QuacksExtraPanel();
         final QuacksBrewPanel bPanel = new QuacksBrewPanel(game);
@@ -27,7 +27,7 @@ public class QuacksFrame extends JFrame {
         mainContainer.add(bPanel, "BREW");
 
         add(mainContainer);
-        cardLayout.show(mainContainer, "EXTRA");
+        cardLayout.show(mainContainer, "EXTRA");*/
         setVisible(true);
     }
 
