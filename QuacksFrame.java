@@ -12,23 +12,30 @@ public class QuacksFrame extends JFrame {
     private boolean startBrewing = false;
     private CardLayout cardLayout = new CardLayout();
     private JPanel mainContainer = new JPanel(cardLayout);
+    private QuacksBrewPanel bPanel;
 
     public QuacksFrame(String framename) {
         super(framename);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(WIDTH, HEIGHT);
-        add(new QuacksExtraPanel());
-        /*game = new Game(4, 1, startSet);
+        game = new Game(4, 1, startSet);
 
-        final QuacksExtraPanel ePanel = new QuacksExtraPanel();
-        final QuacksBrewPanel bPanel = new QuacksBrewPanel(game);
+        final QuacksExtraPanel ePanel = new QuacksExtraPanel(this);
+        bPanel = new QuacksBrewPanel(game);
 
         mainContainer.add(ePanel, "EXTRA");
         mainContainer.add(bPanel, "BREW");
 
         add(mainContainer);
-        cardLayout.show(mainContainer, "EXTRA");*/
+        cardLayout.show(mainContainer, "EXTRA");
         setVisible(true);
+    }
+
+    public void setGame(Game game) {
+        this.game = game;
+        mainContainer.remove(bPanel);
+        bPanel = new QuacksBrewPanel(game);
+        mainContainer.add(bPanel, "BREW");
     }
 
     public void setStartBrewing(boolean startBrewing) {

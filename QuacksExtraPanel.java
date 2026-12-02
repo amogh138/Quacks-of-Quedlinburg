@@ -21,7 +21,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     Player p1, p2, p3, p4;
     IngredientSet startSet;
 
-    QuacksFrame temp = new QuacksFrame("quacks");
+    private final QuacksFrame temp;
 
     public static boolean doneDrawing;
     public boolean startBrewing;
@@ -60,8 +60,21 @@ private int toBaseY(int mouseY) {
     return (int) Math.round(mouseY * (BASE_H / getHeight()));
 }
 
+private void startBrewingPhase() {
+    if (temp != null) {
+        temp.setGame(game);
+        temp.setStartBrewing(true);
+    }
+}
+
     public QuacksExtraPanel()
     {
+        this(null);
+    }
+
+    public QuacksExtraPanel(QuacksFrame frame)
+    {
+        this.temp = frame;
         try
         {
             board = ImageIO.read(QuacksExtraPanel.class.getResource("Image/Background.png"));
@@ -932,24 +945,24 @@ private int toBaseY(int mouseY) {
                 	if(selectedSet == 4)
                 	{
                 		//choice = selectedMarket = "bPhase24";
-                        temp.setStartBrewing(true);
+                        startBrewingPhase();
                 		System.out.println("1-2 Players, Set4");
                 	}
                 	if(selectedSet == 3)
                 	{
-                        temp.setStartBrewing(true);
+                        startBrewingPhase();
                 		//choice = selectedMarket = "bPhase23";
                 		System.out.println("1-2 Players, Set3");
                 	}
                 	if(selectedSet == 2)
                 	{
-                        temp.setStartBrewing(true);
+                        startBrewingPhase();
                 		//choice = selectedMarket = "bPhase22";
                 		System.out.println("1-2 Players, Set2");
                 	}
                 	if(selectedSet == 1)
                 	{
-                        temp.setStartBrewing(true);
+                        startBrewingPhase();
                 		//choice = selectedMarket = "bPhase21";
                 		System.out.println("1-2 Players, Set1");
                 	}
@@ -958,19 +971,19 @@ private int toBaseY(int mouseY) {
                 {
                 	if(selectedSet == 4)
                 	{
-                        temp.setStartBrewing(true);
+                        startBrewingPhase();
                 		//choice = selectedMarket = "bPhase34";
                 		System.out.println("3-4 Players, Set4");
                 	}
                 	if(selectedSet == 3)
                 	{
-                        temp.setStartBrewing(true);
+                        startBrewingPhase();
                 		//choice = selectedMarket = "bPhase33";
                 		System.out.println("3-4 Players, Set3");
                 	}
                 	if(selectedSet == 2)
                 	{
-                        temp.setStartBrewing(true);
+                        startBrewingPhase();
                 		//choice = selectedMarket = "bPhase32";
                 		System.out.println("3-4 Players, Set2");
                 	}
