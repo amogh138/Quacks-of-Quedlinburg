@@ -128,7 +128,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
                 System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
             }
         }
-
         for (Ingredient ingredient : set.getStartBag()) {
             String path = "Image/" + ingredient.color.toLowerCase()
                         + ingredient.value + ".png";
@@ -164,6 +163,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         drawHeader(g);
         drawCard(g);
         drawPots(g);
+        drawChoiceButtons(g);
         drawMessage(g);
 
         List<Player> players = game.getPlayers();
@@ -299,7 +299,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
         BufferedImage flaskImage;
 
-        if (player.isFlaskUsed()) {
+        if (!player.isFlaskFilled()) {
             flaskImage = usedFlask;
         } else if (player == greenPlayer) {
             flaskImage = greenFlask;
@@ -424,17 +424,13 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         int[] flaskY = {130, 130, 930, 930};
 
         for (int i = 0; i < players.size() && i < 4; i++) {
-
             if (mouseX >= flaskX[i] && mouseX <= flaskX[i] + 60
                     && mouseY >= flaskY[i] && mouseY <= flaskY[i] + 60) {
-
                 Player player = players.get(i);
-
-                if (!player.isFlaskUsed()) {
+                if (player.isFlaskFilled()) {
                     player.useFlask();
                     repaint();
                 }
-
                 return;
             }
         }
