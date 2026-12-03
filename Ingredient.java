@@ -61,6 +61,7 @@ public class Ingredient {
     
     public boolean isActive() { return isActive; }
     public void setActive(boolean active) { isActive = active; }
+    public void setImage(BufferedImage i) {i = image;}
     
     public int getPlacedRound() { return placedRound; }
     public void setPlacedRound(int round) { placedRound = round; }
