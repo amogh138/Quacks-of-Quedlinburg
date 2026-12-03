@@ -17,6 +17,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     private Game game;
     Player p1, p2, p3, p4;
     IngredientSet startSet;
+    private ArrayList<Player> pList = new ArrayList<>();
 
     private final QuacksFrame temp;
 
@@ -649,10 +650,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         else if (choice.equals("pNum")) {
             if (x >= 342 && x <= 1066 && y >= 310 && y <= 1022) {
                 numPlayers = 1;
-                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -661,10 +662,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 resetFortuneDeck();
             } else if (x >= 232 && x <= 1194 && y >= 1066 && y <= 1818) {
                 numPlayers = 2;
-                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -672,10 +673,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 resetFortuneDeck();
             } else if (x >= 1672 && x <= 2750 && y >= 284 && y <= 1060) {
                 numPlayers = 3;
-                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -683,10 +684,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 resetFortuneDeck();
             } else if (x >= 1678 && x <= 2662 && y >= 1094 && y <= 1824) {
                 numPlayers = 4;
-                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
