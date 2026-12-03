@@ -8,15 +8,69 @@ import javax.swing.*;
 public class QuacksBrewPanel extends JPanel implements MouseListener {
     private Game game;
     private BufferedImage background, board, rPot, bPot, gPot, yPot;
-    private BufferedImage blueFlask, blueRattail, bDrop, greenFlask, greenRattail, gDrop, redFlask, redRattail, rDrop, yellowFlask, yellowRattail, yDrop;
+    private BufferedImage blueFlask, blueRattail, bDrop, greenFlask, greenRattail, gDrop, redFlask, redRattail, rDrop, yellowFlask, yellowRattail, yDrop, usedFlask;
+    private BufferedImage black, blue1, blue2, blue4, green1, green2, green4, orange, purple, red1, red2, red4, white1, white2, white3, yellow1, yellow2, yellow4;
     private int numPlayers = 4;
-    private int[] xSpots;
-    private int[] ySpots;
-    // Original design resolution
+    private boolean flaskUsed = false;
+    private Player bluePlayer, greenPlayer, redPlayer, yellowPlayer;
+    private final double[][] POT_SPOTS = {
+    {0.532, 0.395},
+    {0.600, 0.418},
+    {0.652, 0.361},
+    {0.620, 0.297},
+    {0.545, 0.277},
+    {0.472, 0.303},
+    {0.427, 0.369},
+    {0.457, 0.446},
+    {0.505, 0.498},
+    {0.578, 0.499},
+    {0.651, 0.474},
+    {0.722, 0.439},
+    {0.742, 0.365},
+    {0.728, 0.295},
+    {0.686, 0.221},
+    {0.611, 0.185},
+    {0.540, 0.180},
+    {0.469, 0.210},
+    {0.400, 0.244},
+    {0.348, 0.312},
+    {0.347, 0.405}, 
+    {0.369, 0.482},
+    {0.404, 0.552},
+    {0.473, 0.592},
+    {0.552, 0.596},
+    {0.627, 0.585},
+    {0.705, 0.547},
+    {0.758, 0.481},
+    {0.818, 0.422},
+    {0.819, 0.341},
+    {0.814, 0.263},
+    {0.745, 0.165},
+    {0.672, 0.117},
+    {0.596, 0.087},
+    {0.519, 0.089},
+    {0.439, 0.117},
+    {0.358, 0.151},
+    {0.284, 0.236},
+    {0.262, 0.361},
+    {0.266, 0.485},
+    {0.291, 0.597},
+    {0.358, 0.669},
+    {0.445, 0.707},
+    {0.537, 0.711},
+    {0.622, 0.699},
+    {0.702, 0.656},
+    {0.769, 0.582},
+    {0.813, 0.486},
+    {0.856, 0.382},
+    {0.880, 0.285},
+    {0.870, 0.466},
+    {0.898, 0.317},
+    {0.883, 0.240}
+};
     private static final double BASE_W = 3024.0;
     private static final double BASE_H = 1964.0;
 
-    // Convert a 3024x1964 coordinate to the current panel size (for drawing)
     private int scaleX(double origX) {
         return (int) Math.round(origX * (getWidth() / BASE_W));
     }
@@ -25,7 +79,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         return (int) Math.round(origY * (getHeight() / BASE_H));
     }
 
-    // Convert a mouse click on the current panel back to 3024x1964 space (for hitboxes)
     private int toBaseX(int mouseX) {
         return (int) Math.round(mouseX * (BASE_W / getWidth()));
     }
@@ -50,12 +103,42 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             redFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/RedFlask"));
             yellowFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowFlask"));
             yellowRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowRattail"));
+            usedFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/UsedFlask"));
 
         } catch (Exception e) {
             System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
         }
+
+        greenPlayer = game.getPlayers().get(0);
+        bluePlayer = game.getPlayers().get(1);
+        redPlayer = game.getPlayers().get(2);
+        yellowPlayer = game.getPlayers().get(3);
+
         setFocusable(true);
         addMouseListener(this);
+    }
+
+    public void setIngredientImages(IngredientSet set) {
+        for (Ingredient ingredient : set.getIngredients()) {
+            String path = "Image/" + ingredient.color.toLowerCase()
+                        + ingredient.value + ".png";
+            try {
+                ingredient.image = ImageIO.read(QuacksBrewPanel.class.getResource(path));
+            } catch (Exception e) {
+                System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
+            }
+        }
+
+        for (Ingredient ingredient : set.getStartBag()) {
+            String path = "Image/" + ingredient.color.toLowerCase()
+                        + ingredient.value + ".png";
+            try {
+                ingredient.image = ImageIO.read(QuacksBrewPanel.class.getResource(path));
+
+            } catch (Exception e) {
+                System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
+            }
+        }
     }
 
     public void paint(Graphics g) {
@@ -64,7 +147,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         int panelWidth = getWidth();
         int panelHeight = getHeight();
 
-        // Draw Wooden Background
         if (background != null) {
             g.drawImage(background, 0, 0, panelWidth, panelHeight, null);
         } else {
@@ -84,6 +166,13 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         drawPots(g);
         drawMessage(g);
 
+        List<Player> players = game.getPlayers();
+
+        drawMarkers(g, players.get(0), 93/2, 106/2, 1120/2, 861/2, greenRattail, gDrop);
+        drawMarkers(g, players.get(1),1219/2, 106/2, 1027/2, 861/2,blueRattail, bDrop);
+        drawMarkers(g, players.get(2), 93/2, 905/2, 1120/2, 755/2, redRattail, rDrop);
+        drawMarkers(g, players.get(3), 1219/2, 905/2, 1027/2, 755/2, yellowRattail, yDrop);
+
         Player currentP = game.getCurrentPlayer();
         if (currentP != null) {
             if (currentP.isBrewing()) {
@@ -93,6 +182,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
                 drawChoiceButtons(g);
             }
         }
+
 
         if (game.isGameOver()) {
             drawGameOver(g);
@@ -119,6 +209,28 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         g.drawString("Round: " + game.getCurrentRound() + " | Phase: " + phase, 20, 22);
     }
 
+    public void drawMarkers(Graphics g, Player player, int potX, int potY, int potW, int potH, BufferedImage rattail, BufferedImage drop) {
+
+        if (player == null)
+            return;
+
+        int position = player.getStartPosition();
+
+        if (position < 0 || position >= POT_SPOTS.length)
+            return;
+
+        int x = potX + (int)(POT_SPOTS[position][0] * potW);
+        int y = potY + (int)(POT_SPOTS[position][1] * potH);
+
+        if (rattail != null) {
+            g.drawImage(rattail, x - 18, y - 18, 36, 36, null);
+        }
+        if (drop != null) {
+            g.drawImage(drop, x - 12, y - 12, 24, 24, null);
+        }
+    }
+
+
     public void drawCard(Graphics g) {
         Card current = game.getCurrentCard();
         if (current != null && current.getImage() != null) {
@@ -128,26 +240,87 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
     public void drawPots(Graphics g) {
 
-        xSpots = new int[]{93/2, 1219/2, 93/2, 1219/2};
-            ySpots = new int[]{106/2, 106/2, 905/2, 905/2};
-            if(gPot != null)
-            {
-                g.drawImage(gPot, 93/2, 106/2, 1120/2, 861/2, null);
-            }
-            if(bPot != null)
-            {
-                g.drawImage(bPot, 1219/2, 106/2, 1027/2, 861/2, null);
-            }
-            if(rPot!= null)
-            {
-                g.drawImage(rPot, 93/2, 905/2, 1120/2, 755/2, null);
-            }
-            if(yPot != null)
-            {
-                g.drawImage(yPot, 1219/2, 905/2, 1027/2, 755/2, null);
-            }
+        List<Player> players = game.getPlayers();
 
-        
+        int[] xSpots = {93 / 2, 1219 / 2, 93 / 2, 1219 / 2};
+        int[] ySpots = {106 / 2, 106 / 2, 905 / 2, 905 / 2};
+
+        int[] potWidths = {1120 / 2, 1027 / 2, 1120 / 2, 1027 / 2};
+        int[] potHeights = {861 / 2, 861 / 2, 755 / 2, 755 / 2};
+
+            if(gPot != null)
+                g.drawImage(gPot, 93/2, 106/2, 1120/2, 861/2, null);
+            if(bPot != null)
+                g.drawImage(bPot, 1219/2, 106/2, 1027/2, 861/2, null);
+            if(rPot!= null)
+                g.drawImage(rPot, 93/2, 905/2, 1120/2, 755/2, null);
+            if(yPot != null)
+                g.drawImage(yPot, 1219/2, 905/2, 1027/2, 755/2, null);
+
+        drawPotChip(g, players.get(0), xSpots[0], ySpots[0], potWidths[0], potHeights[0]);
+        drawPotChip(g, players.get(1), xSpots[1], ySpots[1], potWidths[1], potHeights[1]);
+        drawPotChip(g, players.get(2), xSpots[2], ySpots[2], potWidths[2], potHeights[2]);
+        drawPotChip(g, players.get(3), xSpots[3], ySpots[3], potWidths[3], potHeights[3]);
+
+        drawFlask(g, players.get(0), xSpots[0], ySpots[0], potWidths[0], potHeights[0]);
+        drawFlask(g, players.get(1), xSpots[1], ySpots[1], potWidths[1], potHeights[1]);
+        drawFlask(g, players.get(2), xSpots[2], ySpots[2], potWidths[2], potHeights[2]);
+        drawFlask(g, players.get(3), xSpots[3], ySpots[3], potWidths[3], potHeights[3]);
+    }
+
+    public void drawPotChip(Graphics g, Player player, int potX, int potY, int potW, int potH) {
+
+        if (player == null) return;
+
+        int position = player.getStartPosition();
+
+        for (Ingredient ingredient : player.getPot()) {
+            position += ingredient.getValue();
+            if (position >= POT_SPOTS.length) {
+                position = POT_SPOTS.length - 1;
+            }
+            BufferedImage chip = ingredient.getImage();
+
+            if (chip != null) {
+
+                int x = (int)(POT_SPOTS[position][0] * potW);
+                int y = (int)(POT_SPOTS[position][1] * potH);
+
+                int chipSize = 32;
+
+                g.drawImage(chip, potX + x - chipSize / 2, potY + y - chipSize / 2, chipSize, chipSize, null);
+            }
+        }
+    }
+
+
+    public void drawFlask(Graphics g, Player player, int potX, int potY, int potW, int potH) {
+        if (player == null) return;
+
+        BufferedImage flaskImage;
+
+        if (player.isFlaskUsed()) {
+            flaskImage = usedFlask;
+        } else if (player == greenPlayer) {
+            flaskImage = greenFlask;
+        } else if (player == bluePlayer) {
+            flaskImage = blueFlask;
+        } else if (player == redPlayer) {
+            flaskImage = redFlask;
+        } else if (player == yellowPlayer) {
+            flaskImage = yellowFlask;
+        } else {
+            return;
+        }
+
+        if (flaskImage == null) return;
+
+        int x = (int)(POT_SPOTS[0][0] * potW);
+        int y = (int)(POT_SPOTS[0][1] * potH);
+
+        int flaskSize = 50;
+
+        g.drawImage(flaskImage, potX + x - flaskSize / 2, potY + y - flaskSize / 2, flaskSize, flaskSize, null);
     }
 
     public void drawBrewButtons(Graphics g) {
@@ -239,6 +412,30 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
                 game.choose(true);
             } else if (e.getX() >= 545 && e.getX() <= 675 && e.getY() >= 340 && e.getY() <= 380) {
                 game.choose(false);
+            }
+        }
+
+        int mouseX = e.getX();
+        int mouseY = e.getY();
+
+        List<Player> players = game.getPlayers();
+
+        int[] flaskX = {120, 1245, 120, 1245};
+        int[] flaskY = {130, 130, 930, 930};
+
+        for (int i = 0; i < players.size() && i < 4; i++) {
+
+            if (mouseX >= flaskX[i] && mouseX <= flaskX[i] + 60
+                    && mouseY >= flaskY[i] && mouseY <= flaskY[i] + 60) {
+
+                Player player = players.get(i);
+
+                if (!player.isFlaskUsed()) {
+                    player.useFlask();
+                    repaint();
+                }
+
+                return;
             }
         }
         repaint();
