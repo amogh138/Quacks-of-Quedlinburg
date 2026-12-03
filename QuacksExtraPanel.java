@@ -1,6 +1,7 @@
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.*;
 import java.util.*;
 import javax.imageio.ImageIO;
@@ -17,7 +18,6 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     private Game game;
     Player p1, p2, p3, p4;
     IngredientSet startSet;
-    private ArrayList<Player> pList = new ArrayList<>();
 
     private final QuacksFrame temp;
 
@@ -69,6 +69,115 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
 
     private int toBaseY(int mouseY) {
         return (int) Math.round((mouseY - getOffsetY()) / getScale());
+    }
+
+    // ------------------------------------------------------------------
+    // BUTTONS DRAWN ON TOP OF THE ARTWORK
+    // Each one is defined ONCE, as a fraction of the drawing area, and used by BOTH
+    // paint() and mousePressed(). That is what keeps a button's hitbox exactly where
+    // the button is drawn, at any window size.
+    // (Clickable areas that are part of the background artwork itself stay in
+    // mousePressed in artwork coordinates, since they must line up with the picture.)
+    // ------------------------------------------------------------------
+    private static Rectangle2D.Double rel(double x, double y, double w, double h) {
+        return new Rectangle2D.Double(x / BASE_W, y / BASE_H, w / BASE_W, h / BASE_H);
+    }
+
+    private static final Rectangle2D.Double BACK_BTN        = rel(30, 30, 100, 50);
+    private static final Rectangle2D.Double PHASE_BTN       = rel(332, 838, 100, 50);
+    private static final Rectangle2D.Double MOVE_DROP_BTN   = rel(BASE_W / 2.0 - 75, 1750, 150, 50);
+    // Fortune-card screen. The card picture baked into FortuneCard.png (left side) is
+    // CARD_W x CARD_H at (CARD_MARGIN, CARD_Y) in artwork coordinates. The card you draw is
+    // shown on the opposite side at exactly the same size, mirrored around the screen centre.
+    // If you ever change FortuneCard.png, these four numbers are the only ones to update.
+    private static final double CARD_MARGIN = 173;
+    private static final double CARD_Y      = 248;
+    private static final double CARD_W      = 864;
+    private static final double CARD_H      = 1519;
+    private static final Rectangle2D.Double DRAWN_CARD = rel(BASE_W - CARD_MARGIN - CARD_W, CARD_Y, CARD_W, CARD_H);
+
+    // "Start brewing" sits centred under the Draw Card button (which is centred on the screen).
+    private static final double START_BREW_W = 488;
+    private static final double START_BREW_H = 156;
+    private static final Rectangle2D.Double START_BREW_BTN =
+            rel(BASE_W / 2.0 - START_BREW_W / 2.0, 1295, START_BREW_W, START_BREW_H);
+
+    /** The centred, aspect-correct rectangle the artwork is drawn into. */
+    private Rectangle area() {
+        double scale = getScale();
+        return new Rectangle(getOffsetX(), getOffsetY(),
+                (int) Math.round(BASE_W * scale), (int) Math.round(BASE_H * scale));
+    }
+
+    private Rectangle toPixels(Rectangle2D.Double f) {
+        Rectangle a = area();
+        return new Rectangle(
+                a.x + (int) Math.round(f.x * a.width),
+                a.y + (int) Math.round(f.y * a.height),
+                (int) Math.round(f.width * a.width),
+                (int) Math.round(f.height * a.height));
+    }
+
+    private boolean hit(Rectangle2D.Double btn, MouseEvent e) {
+        return toPixels(btn).contains(e.getPoint());
+    }
+
+    /** Draws a filled button with its label centred and sized to fit. */
+    private void drawButton(Graphics g, Rectangle2D.Double btn, Color fill, String label) {
+        drawButton(g, btn, fill, label, 0.9);
+    }
+
+    private void drawButton(Graphics g, Rectangle2D.Double btn, Color fill, String label, double maxTextWidthFraction) {
+        Rectangle r = toPixels(btn);
+        g.setColor(fill);
+        g.fillRect(r.x, r.y, r.width, r.height);
+
+        int size = Math.max(8, (int) Math.round(r.height * 0.45));
+        Font f = new Font("Arial", Font.BOLD, size);
+        FontMetrics fm = g.getFontMetrics(f);
+        while (size > 8 && fm.stringWidth(label) > r.width * maxTextWidthFraction) {
+            size--;
+            f = f.deriveFont((float) size);
+            fm = g.getFontMetrics(f);
+        }
+        g.setFont(f);
+        g.setColor(Color.WHITE);
+        g.drawString(label,
+                r.x + (r.width - fm.stringWidth(label)) / 2,
+                r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent());
+    }
+
+    // ------------------------------------------------------------------
+    // START SCREEN (title artwork with its two wooden buttons)
+    // The artwork keeps its own proportions, is centred in the window, and is sized as a
+    // fraction of the drawing area, so it looks the same at every window size. The two
+    // buttons are baked into the picture, so their click areas are stored as fractions of
+    // the PICTURE (x, y, width, height). If the picture is resized they move with it.
+    // ------------------------------------------------------------------
+    private static final double MENU_ART_HEIGHT = 0.864;            // fraction of the drawing-area height
+    private static final double MENU_ART_ASPECT_FALLBACK = 1616.0 / 1640.0; // only used if the image failed to load
+    private static final double[] START_GAME_PLAQUE  = {0.2970, 0.3494, 0.3546, 0.0835};
+    private static final double[] HOW_TO_PLAY_PLAQUE = {0.2939, 0.4530, 0.3577, 0.0829};
+
+    /** Where the title artwork is drawn, in pixels: centred, undistorted, scaled with the window. */
+    private Rectangle menuArtRect() {
+        Rectangle a = area();
+        double aspect = (menu != null && menu.getHeight() > 0)
+                ? (double) menu.getWidth() / menu.getHeight()
+                : MENU_ART_ASPECT_FALLBACK;
+        int h = (int) Math.round(MENU_ART_HEIGHT * a.height);
+        int w = (int) Math.round(h * aspect);
+        return new Rectangle(a.x + (a.width - w) / 2, a.y + (a.height - h) / 2, w, h);
+    }
+
+    /** Converts a plaque's picture-relative fractions into a pixel rectangle. */
+    private Rectangle menuPlaque(double[] f) {
+        Rectangle art = menuArtRect();
+        return new Rectangle(
+                art.x + (int) Math.round(f[0] * art.width),
+                art.y + (int) Math.round(f[1] * art.height),
+                (int) Math.round(f[2] * art.width),
+                (int) Math.round(f[3] * art.height));
     }
 
     private void startBrewingPhase() {
@@ -195,7 +304,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         
         // 2. Draw ALL screens centered using drawX, drawY, drawW, drawH so visuals match hitboxes
         if (choice.equals("menu")) {
-            if (menu != null) g.drawImage(menu, drawX, drawY, drawW, drawH, null);
+            if (menu != null) {
+                Rectangle art = menuArtRect();
+                g.drawImage(menu, art.x, art.y, art.width, art.height, null);
+            }
         } 
         else if (choice.equals("setSelect")) {
             if (selectSet != null) g.drawImage(selectSet, drawX, drawY, drawW, drawH, null);
@@ -207,23 +319,12 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         if (fCard != null) g.drawImage(fCard, drawX, drawY, drawW, drawH, null);
         
         if (activeDrawnCard != null) {
-            // TRY CHANGING THESE NUMBERS to shift where the card appears:
-            // X: increase to move right, decrease to move left
-            // Y: increase to move down, decrease to move up
-            int cardX = 1964; // Adjust this
-            int cardY = 240;  // Adjust this
+            // The drawn card: same size as the card picture on the left, mirrored to the right side
+            Rectangle cardRect = toPixels(DRAWN_CARD);
+            g.drawImage(activeDrawnCard, cardRect.x, cardRect.y, cardRect.width, cardRect.height, null);
             
-            g.drawImage(activeDrawnCard, scaleX(cardX), scaleY(cardY), (int)(408 * getScale()), (int)(733 * getScale()), null);
-            
-            // Do the same for the "Start brewing" button if needed:
-            int btnX = 1700; // Adjust this
-            int btnY = 1100; // Adjust this
-            
-            g.setColor(new Color(30, 100, 200)); 
-            g.fillRect(scaleX(btnX), scaleY(btnY), (int)(247 * getScale()), (int)(75 * getScale()));
-            g.setColor(Color.WHITE);
-            g.setFont(new Font("Arial", Font.BOLD, (int)(22 * getScale())));
-            g.drawString("Start brewing", scaleX(btnX + 48), scaleY(btnY + 47));
+            // Start brewing button (position/size come from START_BREW_BTN, shared with the click handler)
+            drawButton(g, START_BREW_BTN, new Color(51, 99, 193), "START BREWING", 0.78);
         }
     } 
         else if (choice.equals("busted")) {
@@ -494,11 +595,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         }
 
         if (!choice.equals("menu")) {
-            g.setColor(new Color(120, 66, 18));
-            g.fillRect(scaleX(30), scaleY(30), (int)(100 * getScale()), (int)(50 * getScale()));
-            g.setColor(Color.WHITE);
-            g.setFont(new Font("Arial", Font.BOLD, (int)(18 * getScale())));
-            g.drawString("← Back", scaleX(48), scaleY(62));
+            drawButton(g, BACK_BTN, new Color(120, 66, 18), "\u2190 Back");
         }
         
         if (choice.contains("bPhase")) {
@@ -520,39 +617,16 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 g.drawString(rubies[3], scaleX(453), scaleY(765));
             }
 
-            if (cPlay == 0) {
-                g.setColor(Color.GREEN);
-                g.fillRect(scaleX(332), scaleY(838), (int)(100 * getScale()), (int)(50 * getScale()));
-                g.setColor(Color.WHITE);
-                g.setFont(new Font("Arial", Font.BOLD, (int)(18 * getScale())));
-                g.drawString("Start", scaleX(360), scaleY(870));
-            } else if (cPlay > 0 && cPlay < 4) {
-                g.setColor(Color.GREEN);
-                g.fillRect(scaleX(332), scaleY(838), (int)(100 * getScale()), (int)(50 * getScale()));
-                g.setColor(Color.WHITE);
-                g.setFont(new Font("Arial", Font.BOLD, (int)(18 * getScale())));
-                g.drawString("Next", scaleX(360), scaleY(870));
-            } else if (cPlay == 4) {
-                g.setColor(Color.GREEN);
-                g.fillRect(scaleX(332), scaleY(838), (int)(100 * getScale()), (int)(50 * getScale()));
-                g.setColor(Color.WHITE);
-                g.setFont(new Font("Arial", Font.BOLD, (int)(18 * getScale())));
-                g.drawString("Finish", scaleX(345), scaleY(870));
-            } else if (cPlay >= 5) {
-                g.setColor(Color.GREEN);
-                g.fillRect(scaleX(332), scaleY(838), (int)(100 * getScale()), (int)(50 * getScale()));
-                g.setColor(Color.WHITE);
-                g.setFont(new Font("Arial", Font.BOLD, (int)(18 * getScale())));
-                g.drawString("Continue", scaleX(345), scaleY(870));
-            }
+            String phaseLabel;
+            if (cPlay == 0) phaseLabel = "Start";
+            else if (cPlay < 4) phaseLabel = "Next";
+            else if (cPlay == 4) phaseLabel = "Finish";
+            else phaseLabel = "Continue";
+            drawButton(g, PHASE_BTN, Color.GREEN, phaseLabel);
         }
 
         if (choice.equals("vBoard")) {
-            g.setColor(Color.GREEN);
-            g.fillRect(scaleX(BASE_W / 2.0 - 75), scaleY(1750), (int)(150 * getScale()), (int)(50 * getScale()));
-            g.setColor(Color.WHITE);
-            g.setFont(new Font("Arial", Font.BOLD, (int)(18 * getScale())));
-            g.drawString("Move Drop", scaleX(BASE_W / 2.0 - 52), scaleY(1782));
+            drawButton(g, MOVE_DROP_BTN, Color.GREEN, "Move Drop");
         }
 
         if (choice.equals("winner")) {
@@ -595,7 +669,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         int y = toBaseY(e.getY());
         
         // Universal Back button check
-        if (!choice.equals("menu") && x >= 30 && x <= 130 && y >= 30 && y <= 80) {
+        if (!choice.equals("menu") && hit(BACK_BTN, e)) {
             if (choice.equals("setSelect")) {
                 choice = "menu";
             } else if (choice.equals("pNum")) {
@@ -620,9 +694,9 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
 
         // Main Menu screen
         if (choice.equals("menu")) {
-            if (x >= 1180 && x <= 1750 && y >= 700 && y <= 838) {
+            if (menuPlaque(START_GAME_PLAQUE).contains(e.getPoint())) {
                 choice = "setSelect";
-            } else if (x >= 1174 && x <= 1756 && y >= 868 && y <= 1008) {
+            } else if (menuPlaque(HOW_TO_PLAY_PLAQUE).contains(e.getPoint())) {
                 choice = "rPg1";
             }
         } 
@@ -650,10 +724,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         else if (choice.equals("pNum")) {
             if (x >= 342 && x <= 1066 && y >= 310 && y <= 1022) {
                 numPlayers = 1;
-                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -662,10 +736,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 resetFortuneDeck();
             } else if (x >= 232 && x <= 1194 && y >= 1066 && y <= 1818) {
                 numPlayers = 2;
-                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -673,10 +747,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 resetFortuneDeck();
             } else if (x >= 1672 && x <= 2750 && y >= 284 && y <= 1060) {
                 numPlayers = 3;
-                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -684,10 +758,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 resetFortuneDeck();
             } else if (x >= 1678 && x <= 2662 && y >= 1094 && y <= 1824) {
                 numPlayers = 4;
-                pList.add(p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
-                pList.add(p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag()));
+                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
+                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
                 
                 game = new Game(numPlayers, 1, startSet);
                 game.startGame();
@@ -702,7 +776,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     activeDrawnCard = fortuneDeck.remove(0);
                     cPlay = 0;
                 }
-            } else if (activeDrawnCard != null && x >= 1264 && x <= 1758 && y >= 1226 && y <= 1376) {
+            } else if (activeDrawnCard != null && hit(START_BREW_BTN, e)) {
                 startBrewingPhase();
             }
         }
@@ -1024,7 +1098,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             
             // Next / Continue button
-            if (x >= 328 && x <= 431 && y >= 842 && y <= 887)
+            if (hit(PHASE_BTN, e))
             {
                 if (cPlay <= 4)
                 {
@@ -1245,7 +1319,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         	}
             
             // Next / Continue button
-            if(x >= 328 && x <= 431 && y >= 842 && y <= 887)
+            if(hit(PHASE_BTN, e))
         	{
                 if(cPlay <= 4)
                 {
@@ -1466,7 +1540,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         	}
             
             // Next / Continue button
-            if(x >= 328 && x <= 431 && y >= 842 && y <= 887)
+            if(hit(PHASE_BTN, e))
         	{
                 if(cPlay < 4)
                 {
@@ -1687,7 +1761,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         	}
             
             // Next / Continue button
-            if(x >= 328 && x <= 431 && y >= 842 && y <= 887)
+            if(hit(PHASE_BTN, e))
         	{
                 if(cPlay <= 4)
                 {
@@ -1898,7 +1972,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 game.playTurn();
         		choice = "vBoard";
         	}
-            if(x >= 328 && x <= 431 && y >= 842 && y <= 887)
+            if(hit(PHASE_BTN, e))
         	{
                 if(cPlay <= 4)
                 {
@@ -2128,7 +2202,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         	}
             
             // Next / Continue button
-            if(x >= 328 && x <= 431 && y >= 842 && y <= 887)
+            if(hit(PHASE_BTN, e))
         	{
                 if(cPlay <= 4)
                 {
@@ -2349,7 +2423,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         	}
             
             // Next / Continue button
-            if(x >= 328 && x <= 431 && y >= 842 && y <= 887)
+            if(hit(PHASE_BTN, e))
         	{
                 if(cPlay <= 4)
                 {
@@ -2570,7 +2644,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         	}
             
             // Next / Continue button
-            if(x >= 328 && x <= 431 && y >= 842 && y <= 887)
+            if(hit(PHASE_BTN, e))
         	{
                 if(cPlay <= 4)
                 {
@@ -2586,7 +2660,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         	}
         }
         // VICTORY BOARD SCREEN -> Move Drop
-        else if(choice.equals("vBoard") && x >= BASE_W / 2.0 - 50 && x <= BASE_W / 2.0 + 100 && y >= 866 && y <= 916)
+        else if(choice.equals("vBoard") && hit(MOVE_DROP_BTN, e))
         {
             int numPMoved = 0;
             if (numPMoved == 0 && numPlayers <= 4 && game != null)
