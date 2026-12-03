@@ -164,7 +164,8 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         drawCard(g);
         drawPots(g);
         drawChoiceButtons(g);
-        drawMessage(g);
+        if(greenPlayer.isExploded())
+            drawMessage(g);
 
         List<Player> players = game.getPlayers();
 
