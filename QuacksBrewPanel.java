@@ -49,7 +49,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             greenRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/GreenRattail"));
             redFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/RedFlask"));
             yellowFlask = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowFlask"));
-            yellowRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/yellowFlask"));
+            yellowRattail = ImageIO.read(QuacksBrewPanel.class.getResource("Image/YellowRattail"));
 
         } catch (Exception e) {
             System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
