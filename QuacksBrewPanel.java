@@ -136,6 +136,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         g.drawString(text, x, y);
     }
 
+
     private void drawLeftMiddle(Graphics2D g, String text, Rectangle r, int pad) {
         FontMetrics fm = g.getFontMetrics();
         int y = r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent();
@@ -392,6 +393,10 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         }
     }
 
+    public void drawRubies(Graphics g) {}
+    public void drawFlask(Graphics g) {}
+    public void drawRattail(Graphics g) {}
+    
     /** The board's own drop (green board = green drop, ...) on its first spot. Chips are counted from here. */
     private void drawDrop(Graphics2D g, Player p, Rectangle pot, int seat) {
         Point c = spotCenter(p.getStartPosition(), pot);
@@ -565,7 +570,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
         Rectangle card;
         if (img != null) {
-            double aspect = (double) img.getWidth() / img.getHeight();
+           double aspect = (double) img.getWidth() / img.getHeight();
             int h = box.height, w = (int) Math.round(h * aspect);
             if (w > box.width) { w = box.width; h = (int) Math.round(w / aspect); }
             card = new Rectangle(box.x + (box.width - w) / 2, box.y + (box.height - h) / 2, w, h);
