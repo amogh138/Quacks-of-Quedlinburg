@@ -28,6 +28,11 @@ public class Player {
     public boolean brewing;
     public boolean buying;
     public boolean choosing;
+
+    // The pot has spaces 0..LAST_POT_SPACE. potSpaces[i] is the space where pot[i] landed
+    // (same order as the pot list), so the brew screen can draw each chip on its spot.
+    public static final int LAST_POT_SPACE = 53;
+    public List<Integer> potSpaces = new ArrayList<>();
     
     public Player(String name, AI ai, List<Ingredient> startBag) {
         this.ai = ai;
@@ -169,10 +174,8 @@ public class Player {
     }
     
     public void move(int n) { 
-        position += n;
-        if (position >= 33) {
-            position = position % 33;
-        }
+        // stay on the pot: never wrap around, never go past the last space
+        position = Math.max(0, Math.min(position + n, LAST_POT_SPACE));
     }
     
     public void setRatTails(int n) { 
@@ -244,6 +247,7 @@ public class Player {
     public boolean isAI() { return ai != null; }
     public List<Ingredient> getBag() { return bag; }
     public List<Ingredient> getPot() { return pot; }
+    public List<Integer> getPotSpaces() { return potSpaces; }
     public List<Ingredient> getBoughtThisRound() { return boughtThisRound; }
     public int getPosition() { return this.position; }
     public int getStartPosition() {return this.startPosition; }

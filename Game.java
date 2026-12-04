@@ -207,6 +207,7 @@ public class Game {
             Player p = players.get(i);
             p.getBag().addAll(p.getPot());
             p.getPot().clear();
+            p.getPotSpaces().clear();
             p.setPosition(0);
             p.addCherryBombs(-p.getCherryBombTotal());
             p.setPosition(p.getRatTails());
@@ -228,7 +229,7 @@ public class Game {
             Player p = players.get(i);
             int tails = highest - p.getPoints();
             p.addRatTails(tails);
-            p.setPosition(tails);
+            p.setPosition(Math.min(Player.LAST_POT_SPACE, p.getStartPosition() + tails));   // counting starts at the drop
         }
     }
 
@@ -247,6 +248,45 @@ public class Game {
         }
     }
 
+    /** Draws one chip from the current player's bag. */
+    public void drawForCurrentPlayer() {
+        if (gameOver || choosing || buying) {
+            return;
+        }
+        Player p = getCurrentPlayer();
+        if (p == null) {
+            return;
+        }
+        drawChip(p);
+        if (everyoneStopped()) {
+            endBrewing();
+        }
+    }
+
+    /** Draws one chip from every player's bag at the same time (players who stopped or exploded are skipped). */
+    public void drawOneForAll() {
+        if (gameOver || choosing || buying) {
+            return;
+        }
+        for (int i = 0; i < players.size(); i++) {
+            Player p = players.get(i);
+            if (!p.isStopped() && !p.isExploded() && !p.getBag().isEmpty()) {
+                drawChip(p);
+            }
+        }
+        if (everyoneStopped()) {
+            endBrewing();
+        }
+    }
+
+    /** The current player stops drawing. */
+    public void stopCurrentPlayer() {
+        int index = players.indexOf(getCurrentPlayer());
+        if (index >= 0) {
+            stopPlayer(index);
+        }
+    }
+
     private void drawChip(Player p) {
         if (p == null || p.isStopped()) {
             return;
@@ -259,6 +299,7 @@ public class Game {
         Ingredient i = p.getBag().remove(rng.nextInt(p.getBag().size()));
         p.getPot().add(i);
         p.move(i.getValue());
+        p.getPotSpaces().add(p.getPosition());   // remember which pot space this chip landed on
         if (i.isCherryBomb()) {
             p.addCherryBombs(i.getValue());
         }
@@ -329,6 +370,7 @@ public class Game {
             return;
         }
         p.getPot().remove(last);
+        if (!p.getPotSpaces().isEmpty()) p.getPotSpaces().remove(p.getPotSpaces().size() - 1);
         p.getBag().add(last);
         p.move(-last.getValue());
         p.lowerBombs(last.getValue());
