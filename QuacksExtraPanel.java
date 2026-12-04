@@ -83,7 +83,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         return new Rectangle2D.Double(x / BASE_W, y / BASE_H, w / BASE_W, h / BASE_H);
     }
 
-    private static final Rectangle2D.Double BACK_BTN        = rel(30, 30, 100, 50);
+    private static final Rectangle2D.Double BACK_BTN        = rel(30, 30, 200, 100);
     private static final Rectangle2D.Double PHASE_BTN       = rel(332, 838, 100, 50);
     private static final Rectangle2D.Double MOVE_DROP_BTN   = rel(BASE_W / 2.0 - 75, 1750, 150, 50);
     // Fortune-card screen. The card picture baked into FortuneCard.png (left side) is
@@ -178,6 +178,51 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 art.y + (int) Math.round(f[1] * art.height),
                 (int) Math.round(f[2] * art.width),
                 (int) Math.round(f[3] * art.height));
+    }
+
+    // ------------------------------------------------------------------
+    // RULES PAGES
+    // Each page keeps its own proportions, is centred, and is sized as a fraction of the
+    // drawing area, so it looks the same at every window size (wood visible on both sides).
+    // The BACK / NEXT arrows are part of each page's artwork and sit in a slightly different
+    // place on every page, so each page has its own click rectangles, stored as fractions of
+    // the PAGE: {nextX, nextY, nextW, nextH,  backX, backY, backW, backH}. Zeros = no arrow.
+    // ------------------------------------------------------------------
+    private static final double RULES_ART_HEIGHT = 0.894;                 // fraction of the drawing-area height
+    private static final double RULES_ART_ASPECT_FALLBACK = 1262.0 / 1697.0; // only used if the image failed to load
+    private static final double[][] RULES_ARROWS = {
+        /* page 1 */ {0.4905, 0.9493, 0.1173, 0.0442,   0, 0, 0, 0},
+        /* page 2 */ {0.5254, 0.9481, 0.1149, 0.0436,   0.3986, 0.9481, 0.1173, 0.0436},
+        /* page 3 */ {0.4802, 0.9511, 0.1173, 0.0436,   0.3534, 0.9511, 0.1173, 0.0436},
+        /* page 4 */ {0.4865, 0.9493, 0.1157, 0.0454,   0.3597, 0.9493, 0.1173, 0.0454},
+        /* page 5 */ {0.5016, 0.9629, 0.0927, 0.0348,   0.4089, 0.9629, 0.0935, 0.0348},
+        /* page 6 */ {0.5103, 0.9629, 0.0919, 0.0348,   0.4168, 0.9629, 0.0927, 0.0348},
+        /* page 7 */ {0.5016, 0.9641, 0.0927, 0.0354,   0.4081, 0.9641, 0.0927, 0.0354},
+        /* page 8 */ {0, 0, 0, 0,   0.4184, 0.9611, 0.0927, 0.0354},
+    };
+
+    /** Where a rules page is drawn, in pixels: centred, undistorted, scaled with the window. */
+    private Rectangle rulesArtRect(BufferedImage img) {
+        Rectangle a = area();
+        double aspect = (img != null && img.getHeight() > 0)
+                ? (double) img.getWidth() / img.getHeight()
+                : RULES_ART_ASPECT_FALLBACK;
+        int h = (int) Math.round(RULES_ART_HEIGHT * a.height);
+        int w = (int) Math.round(h * aspect);
+        return new Rectangle(a.x + (a.width - w) / 2, a.y + (a.height - h) / 2, w, h);
+    }
+
+    /** Click rectangle (pixels) of a page's NEXT or BACK arrow; empty if that page has none. */
+    private Rectangle rulesArrow(int pageNum, boolean next, Rectangle page) {
+        if (pageNum < 1 || pageNum > RULES_ARROWS.length) return new Rectangle();
+        double[] r = RULES_ARROWS[pageNum - 1];
+        int o = next ? 0 : 4;
+        if (r[o + 2] == 0) return new Rectangle();
+        return new Rectangle(
+                page.x + (int) Math.round(r[o] * page.width),
+                page.y + (int) Math.round(r[o + 1] * page.height),
+                (int) Math.round(r[o + 2] * page.width),
+                (int) Math.round(r[o + 3] * page.height));
     }
 
     private void startBrewingPhase() {
@@ -332,7 +377,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         } 
         else if (choice.startsWith("rPg")) {
             BufferedImage ruleImg = getRuleImage(choice);
-            if (ruleImg != null) g.drawImage(ruleImg, drawX, drawY, drawW, drawH, null);
+            if (ruleImg != null) {
+                Rectangle page = rulesArtRect(ruleImg);
+                g.drawImage(ruleImg, page.x, page.y, page.width, page.height, null);
+            }
         }
         else if (choice.equals("bPhase24")) { if (bPhase24 != null) g.drawImage(bPhase24, drawX, drawY, drawW, drawH, null); }
         else if (choice.equals("bPhase23")) { if (bPhase23 != null) g.drawImage(bPhase23, drawX, drawY, drawW, drawH, null); }
@@ -2696,19 +2744,16 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
         }
         
-        // RULES PAGES NAVIGATION
+        // RULES PAGES NAVIGATION (the arrows are part of each page's artwork)
         else if (choice.startsWith("rPg")) 
         {
             int pageNum = Integer.parseInt(choice.substring(3));
-            // Next button
-            if (x >= 753 && x <= 821 && y >= 859 && y <= 890) 
+            Rectangle page = rulesArtRect(getRuleImage(choice));
+            if (pageNum < 8 && rulesArrow(pageNum, true, page).contains(e.getPoint()))
             {
-                if (pageNum < 8)
-                {
-                    choice = "rPg" + (pageNum + 1);
-                }
-            } // Back button
-            else if (pageNum > 1 && x >= 693 && x <= 762 && y >= 858 && y <= 890) 
+                choice = "rPg" + (pageNum + 1);
+            }
+            else if (pageNum > 1 && rulesArrow(pageNum, false, page).contains(e.getPoint()))
             {
                 choice = "rPg" + (pageNum - 1);
             }
