@@ -24,7 +24,16 @@ public class IngredientSet {
         this.name = name;
         this.description = description;
         this.ingredients = new ArrayList<>();
-        this.startBag = new ArrayList<>(getStartBag());
+        this.startBag = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            this.startBag.add(new Ingredient("White 1-chip", "white", 1, 0, 1, "Cherry bomb", null));
+        }
+        for (int i = 0; i < 2; i++) {
+            this.startBag.add(new Ingredient("White 2-chip", "white", 2, 0, 1, "Cherry bomb", null));
+        }
+        this.startBag.add(new Ingredient("White 3-chip", "white", 3, 0, 1, "Cherry bomb", null));
+        this.startBag.add(new Ingredient("Orange 1-chip", "orange", 1, 0, 1, "Pumpkin", null));
+        this.startBag.add(new Ingredient("Green 1-chip", "green", 1, 0, 1, "Garden Spider", null));
         this.setNumber = 1;
         this.round = 1;
         this.ingredientMap = new HashMap<>();
