@@ -24,7 +24,7 @@ public class IngredientSet {
         this.name = name;
         this.description = description;
         this.ingredients = new ArrayList<>();
-        this.startBag = new ArrayList<>();
+        this.startBag = new ArrayList<>(getStartBag());
         this.setNumber = 1;
         this.round = 1;
         this.ingredientMap = new HashMap<>();
