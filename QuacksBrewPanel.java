@@ -12,17 +12,7 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
-/**
- * Brewing screen.
- *
- * Layout: the four pots sit in a 2x2 grid on the left (player 1 top-left, 2 top-right,
- * 3 bottom-left, 4 bottom-right). The right margin holds the fortune card, a scoreboard
- * and the three action buttons. An orange box marks the current player's pot.
- *
- * Scaling: every position, size and font size is a FRACTION of the drawing area (the largest
- * centred rectangle with the original 3024x1964 proportions that fits in the panel), never a
- * pixel value. Painting and mouse hit-testing use the same rectangles.
- */
+
 public class QuacksBrewPanel extends JPanel implements MouseListener {
     private Game game;
     private BufferedImage background, board, rPot, bPot, gPot, yPot;
@@ -37,9 +27,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     // Chip pictures, looked up once per colour+value (null = no picture found, a plain disc is drawn instead)
     private final Map<String, BufferedImage> chipImageCache = new HashMap<>();
 
-    // ------------------------------------------------------------------
-    // LAYOUT (fractions of the drawing area)
-    // ------------------------------------------------------------------
 
     // The resolution the layout was designed on. Only used to turn design numbers into fractions.
     private static final double DESIGN_W = 3024.0;
@@ -85,12 +72,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
     private static final Color ORANGE = new Color(255, 140, 0);
 
-    // ------------------------------------------------------------------
-    // THE POT SPOTS
-    // Centre of each of the 54 green spots (space 0 in the middle, spiralling out to space 53),
-    // measured on the pot artwork. x is a fraction of the artwork's visible width, and y is
-    // ALSO a fraction of the visible width (so it stays correct whatever the pot's height is).
-    // ------------------------------------------------------------------
+
     private static final double[][] POT_SPOTS = {
         {0.4597, 0.3007}, {0.5346, 0.3237}, {0.5864, 0.2776},
         {0.5426, 0.2189}, {0.4643, 0.2166}, {0.3848, 0.2362},
@@ -115,11 +97,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     private static final double CHIP_DIAMETER = 0.066;                 // fraction of the pot's visible width
     private static final double DROP_WIDTH = 0.080;                    // the drop marker, fraction of the pot's visible width
 
-    // ------------------------------------------------------------------
-    // SCALING HELPERS
-    // ------------------------------------------------------------------
-
-    /** Largest centred rectangle with the design aspect ratio that fits in this panel. */
     private Rectangle getArea() {
         double scale = Math.min(getWidth() / DESIGN_W, getHeight() / DESIGN_H);
         int w = (int) Math.round(DESIGN_W * scale);
@@ -139,7 +116,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         return new Font("Arial", style, Math.max(8, (int) Math.round(heightFraction * area.height)));
     }
 
-    /** Like font(), but shrinks the size until every text fits within maxWidth pixels. */
+    // Like font(), but shrinks the size until every text fits within maxWidth pixels.
     private Font fitFont(Graphics2D g, Rectangle area, double heightFraction, int style, int maxWidth, String... texts) {
         Font f = font(area, heightFraction, style);
         while (f.getSize() > 8) {
@@ -168,10 +145,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     private int stroke(Rectangle area, double designUnits) {
         return Math.max(1, (int) Math.round(designUnits / DESIGN_W * area.width));
     }
-
-    // ------------------------------------------------------------------
-    // SETUP
-    // ------------------------------------------------------------------
 
     public QuacksBrewPanel(Game game) {
         this.game = game;
@@ -213,7 +186,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         }
     }
 
-    /** The pot picture for a player: green, blue, red, yellow in seat order. */
+    // The pot picture for a player: green, blue, red, yellow in seat order
     private BufferedImage potImage(int playerIndex) {
         switch (playerIndex) {
             case 0: return gPot;
@@ -227,7 +200,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         new Color(70, 160, 80), new Color(60, 110, 220), new Color(205, 55, 55), new Color(235, 200, 40)
     };
 
-    /** The non-transparent part of an image (so chips line up even if the picture has empty margins). */
+    // The non-transparent part of an image (so chips line up even if the picture has empty margins)
     private Rectangle visibleBounds(BufferedImage img) {
         Rectangle cached = contentBounds.get(img);
         if (cached != null) return cached;
@@ -251,11 +224,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         return r;
     }
 
-    // ------------------------------------------------------------------
-    // GAME STATE HELPERS
-    // ------------------------------------------------------------------
-
-    /** The player whose turn it is: the one choosing a reward, otherwise the current player. */
+    // The player whose turn it is: the one choosing a reward, otherwise the current player
     private Player activePlayer() {
         if (game.isChoosing()) {
             int c = game.getCurrent();
@@ -278,10 +247,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         for (Player p : game.getPlayers()) if (isDrawing(p)) return true;
         return false;
     }
-
-    // ------------------------------------------------------------------
-    // PAINTING
-    // ------------------------------------------------------------------
 
     @Override
     protected void paintComponent(Graphics g0) {
@@ -349,7 +314,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
     // ---- pots --------------------------------------------------------
 
-    /** Where a player's pot is drawn: the visible part of the artwork, fitted and centred in its grid cell. */
+    //
     private Rectangle potContentRect(int playerIndex, Rectangle area) {
         Rectangle cell = toPixels(POT_CELLS[playerIndex], area);
         BufferedImage img = potImage(playerIndex);
@@ -451,13 +416,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         }
     }
 
-    // ---- chips -------------------------------------------------------
-
-    /**
-     * Picture for an ingredient chip. Uses the Ingredient's own image if it has one; otherwise looks in the
-     * Image folder under the names listed below (first match wins) and remembers the result. If nothing is
-     * found, null is returned and a plain coloured disc is drawn, and the names that were tried are printed once.
-     */
+    // ---- chips ------
     private BufferedImage chipImage(Ingredient chip) {
         if (chip.getImage() != null) return chip.getImage();
 
@@ -508,10 +467,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         return paths;
     }
 
-    /**
-     * Draws the chips in a player's pot. Each chip sits on the space the game recorded for it: the chip's
-     * value in spaces after the previous chip (the first chip counts from the drop).
-     */
     private void drawChips(Graphics2D g, Rectangle area, Player p, Rectangle pot) {
         List<Ingredient> chips = p.getPot();
         List<Integer> spaces = p.getPotSpaces();
@@ -766,10 +721,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             }
         }
     }
-
-    // ------------------------------------------------------------------
-    // INPUT
-    // ------------------------------------------------------------------
 
     public void mousePressed(MouseEvent e) {
         if (game == null || game.isGameOver()) return;
