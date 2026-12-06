@@ -12,8 +12,8 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     private BufferedImage selectSet, menu, rPg1, rPg2, rPg3, rPg4, rPg5, rPg6, rPg7, rPg8, pNum, busted, fCard, vBoard, yDrop, gDrop, rDrop, bDrop;
     private BufferedImage q1, q2, q3, q4, board, fMarker, winner;
     private BufferedImage bPhase21, bPhase22, bPhase23, bPhase24, bPhase31, bPhase32, bPhase33, bPhase34;
-    private BufferedImage bFCard1, bFCard2, bFCard3, bFCard4, bFCard5, bFCard6, bFCard7, bFCard8, bFCard9;
-    private BufferedImage pFCard1, pFCard2, pFCard3, pFCard4, pFCard5, pFCard6, pFCard7, pFCard8, pFCard9;
+    public BufferedImage bFCard1, bFCard2, bFCard3, bFCard4, bFCard5, bFCard6, bFCard7, bFCard8, bFCard9;
+    public BufferedImage pFCard1, pFCard2, pFCard3, pFCard4, pFCard5, pFCard6, pFCard7, pFCard8, pFCard9;
 
     private Game game;
     Player p1, p2, p3, p4;
@@ -84,7 +84,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     }
 
     private static final Rectangle2D.Double BACK_BTN        = rel(30, 30, 200, 100);
-    private static final Rectangle2D.Double PHASE_BTN       = rel(332, 838, 100, 50);
+    private static final Rectangle2D.Double PHASE_BTN       = rel(664, 1676, 200, 100);
     private static final Rectangle2D.Double MOVE_DROP_BTN   = rel(BASE_W / 2.0 - 75, 1750, 150, 50);
     // Fortune-card screen. The card picture baked into FortuneCard.png (left side) is
     // CARD_W x CARD_H at (CARD_MARGIN, CARD_Y) in artwork coordinates. The card you draw is
@@ -225,9 +225,113 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 (int) Math.round(r[o + 3] * page.height));
     }
 
+    /** Four players always play; "humans" of them are people and the rest are computer players. */
+    private void startNewGame(int humans) {
+        numPlayers = humans;
+        game = new Game(4, humans, startSet);
+        game.startGame();
+        linkPlayers();
+        rNum = 0;
+        cPlay = 0;
+        choice = "fCard";
+        resetFortuneDeck();
+    }
+
+    /** The coin/ruby texts on the market screens show the real players of the game. */
+    private void linkPlayers() {
+        if (game != null && game.getPlayers().size() >= 4) {
+            p1 = game.getPlayers().get(0);
+            p2 = game.getPlayers().get(1);
+            p3 = game.getPlayers().get(2);
+            p4 = game.getPlayers().get(3);
+        }
+    }
+
+    private int humanCount() {
+        int humans = 0;
+        if (game != null) {
+            for (Player p : game.getPlayers()) {
+                if (!p.isAI()) humans++;
+            }
+        }
+        return Math.max(1, humans);
+    }
+
+    /** Called by the frame when brewing is over: show the market for the selected set, starting with the first human. */
+    public void startBuyingPhase() {
+        int shownPlayers = (game == null) ? numPlayers : game.getPlayers().size();   // 4 players: the 3-4 player market
+        choice = selectedMarket = "bPhase" + (shownPlayers <= 2 ? "2" : "3") + selectedSet;
+        cPlay = 0;
+    }
+
+    /** The current human is done buying: the next human buys, or after the last one the round is over. */
+    private void finishBuyer() {
+        if (game == null) return;
+        game.doneBuying();
+        if (!game.isBuying()) {
+            // everyone has bought; the game has already set up the next round (or ended)
+            rNum++;
+            updateVictoryMarkers();
+            choice = "vBoard";
+        }
+    }
+
+    /** Each victory-board marker sits on its player's total victory points. */
+    private void updateVictoryMarkers() {
+        if (game == null || game.getPlayers().size() < 4) return;
+        gDSpot = Math.min(50, game.getPlayers().get(0).getPoints());
+        bDSpot = Math.min(50, game.getPlayers().get(1).getPoints());
+        rDSpot = Math.min(50, game.getPlayers().get(2).getPoints());
+        yDSpot = Math.min(50, game.getPlayers().get(3).getPoints());
+    }
+
+    // ------------------------------------------------------------------
+    // MARKET SCREEN OVERLAY
+    // Positions are in artwork (3024x1964) units, measured on the market picture: the centre of each player's drop
+    // icon, where the "Coins" and "Rubies" texts start, and the box that marks the player who is buying.
+    // ------------------------------------------------------------------
+    private static final double[] MARKET_ROW_Y = {345, 696, 1117, 1541};
+    private static final double MARKET_COINS_X = 480;
+    private static final double MARKET_RUBIES_X = 906;
+    private static final double MARKET_FONT = 72;
+    private static final Rectangle2D.Double[] MARKET_ROW_BOX = {
+        rel(156, MARKET_ROW_Y[0] - 125, 1164, 250),
+        rel(156, MARKET_ROW_Y[1] - 125, 1164, 250),
+        rel(156, MARKET_ROW_Y[2] - 125, 1164, 250),
+        rel(156, MARKET_ROW_Y[3] - 125, 1164, 250)
+    };
+
+    private void drawMarketOverlay(Graphics g) {
+        if (p1 == null || p2 == null || p3 == null || p4 == null) return;
+        Player[] seats = {p1, p2, p3, p4};
+        Player buyer = (game == null) ? null : game.getCurrentPlayer();
+        Graphics2D g2 = (Graphics2D) g;
+
+        // white box around the player who is buying
+        for (int i = 0; i < 4; i++) {
+            if (seats[i] == buyer) {
+                Rectangle box = toPixels(MARKET_ROW_BOX[i]);
+                g2.setColor(Color.WHITE);
+                g2.setStroke(new BasicStroke(Math.max(2f, (float) (16 * getScale()))));
+                g2.drawRect(box.x, box.y, box.width, box.height);
+                g2.setStroke(new BasicStroke(1));
+            }
+        }
+
+        g2.setFont(new Font("Arial", Font.BOLD, Math.max(8, (int) Math.round(MARKET_FONT * getScale()))));
+        FontMetrics fm = g2.getFontMetrics();
+        for (int i = 0; i < 4; i++) {
+            int baseline = scaleY(MARKET_ROW_Y[i]) + (fm.getAscent() - fm.getDescent()) / 2;   // vertically centred on the icon
+            g2.setColor(Color.WHITE);
+            g2.drawString(seats[i].getCoins() + " Coins", scaleX(MARKET_COINS_X), baseline);
+            g2.setColor(Color.RED);
+            g2.drawString(seats[i].getRubies() + " Rubies", scaleX(MARKET_RUBIES_X), baseline);
+        }
+    }
+
     private void startBrewingPhase() {
         if (temp != null) {
-            temp.setGame(game);
+            temp.setGame(game, activeDrawnCard);
             temp.setStartBrewing(true);
         }
     }
@@ -647,30 +751,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         }
         
         if (choice.contains("bPhase")) {
-            if (p1 != null && p2 != null && p3 != null && p4 != null) {
-                String[] coins = {p1.getCoins()+" Coins", p2.getCoins()+" Coins", p3.getCoins()+" Coins", p4.getCoins()+" Coins"};
-                String[] rubies = {p1.getRubies()+" Rubies", p2.getRubies()+" Rubies", p3.getRubies()+" Rubies", p4.getRubies()+" Rubies"};
+            drawMarketOverlay(g);
 
-                g.setColor(Color.WHITE);
-                g.setFont(new Font("Arial", Font.BOLD, (int)(36 * getScale())));
-                g.drawString(coins[0], scaleX(240), scaleY(187));
-                g.drawString(coins[1], scaleX(240), scaleY(357));
-                g.drawString(coins[2], scaleX(240), scaleY(559));
-                g.drawString(coins[3], scaleX(240), scaleY(765));
-
-                g.setColor(Color.RED);
-                g.drawString(rubies[0], scaleX(453), scaleY(187));
-                g.drawString(rubies[1], scaleX(453), scaleY(357));
-                g.drawString(rubies[2], scaleX(453), scaleY(559));
-                g.drawString(rubies[3], scaleX(453), scaleY(765));
-            }
-
-            String phaseLabel;
-            if (cPlay == 0) phaseLabel = "Start";
-            else if (cPlay < 4) phaseLabel = "Next";
-            else if (cPlay == 4) phaseLabel = "Finish";
-            else phaseLabel = "Continue";
-            drawButton(g, PHASE_BTN, Color.GREEN, phaseLabel);
+            // "Next" while another human still has to buy, "Finish" for the last one
+            boolean lastBuyer = game == null || game.getCurrent() >= humanCount() - 1;
+            drawButton(g, PHASE_BTN, Color.GREEN, lastBuyer ? "Finish" : "Next");
         }
 
         if (choice.equals("vBoard")) {
@@ -680,17 +765,17 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         if (choice.equals("winner")) {
             g.drawImage(winner, drawX, drawY, drawW, drawH, null);
             if (game != null && !game.determineWinners().isEmpty()) {
-                String winnerName = game.determineWinners().get(0).getName();
-                if (winnerName.equals("Player 1")) {
+                int winnerSeat = game.getPlayers().indexOf(game.determineWinners().get(0));
+                if (winnerSeat == 0) {
                     g.drawImage(q1, scaleX(252), scaleY(340), (int)(401 * getScale()), (int)(498 * getScale()), null);
                     g.drawImage(gDrop, scaleX(1086), scaleY(403), (int)(135 * getScale()), (int)(126 * getScale()), null);
-                } else if (winnerName.equals("Player 2")) {
+                } else if (winnerSeat == 1) {
                     g.drawImage(q2, scaleX(252), scaleY(340), (int)(401 * getScale()), (int)(498 * getScale()), null);
                     g.drawImage(bDrop, scaleX(1086), scaleY(403), (int)(135 * getScale()), (int)(126 * getScale()), null);
-                } else if (winnerName.equals("Player 3")) {
+                } else if (winnerSeat == 2) {
                     g.drawImage(q3, scaleX(252), scaleY(340), (int)(401 * getScale()), (int)(498 * getScale()), null);
                     g.drawImage(rDrop, scaleX(1086), scaleY(403), (int)(135 * getScale()), (int)(126 * getScale()), null);
-                } else if (winnerName.equals("Player 4")) {
+                } else if (winnerSeat == 3) {
                     g.drawImage(q4, scaleX(252), scaleY(340), (int)(401 * getScale()), (int)(498 * getScale()), null);
                     g.drawImage(yDrop, scaleX(1086), scaleY(403), (int)(135 * getScale()), (int)(126 * getScale()), null);
                 }
@@ -715,6 +800,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     public void mousePressed(MouseEvent e) { 
         int x = toBaseX(e.getX());
         int y = toBaseY(e.getY());
+        if (choice.startsWith("bPhase")) {
+            // the market's click areas (books, Droplet Forward, Refill Flask) were measured in half-size units
+            x = x / 2;
+            y = y / 2;
+        }
         
         // Universal Back button check
         if (!choice.equals("menu") && hit(BACK_BTN, e)) {
@@ -771,50 +861,13 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         // Player Number Selection screen
         else if (choice.equals("pNum")) {
             if (x >= 342 && x <= 1066 && y >= 310 && y <= 1022) {
-                numPlayers = 1;
-                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-
-                game = new Game(numPlayers, 1, startSet);
-                game.startGame();
-                rNum = 0;
-                choice = "fCard";
-                resetFortuneDeck();
+                startNewGame(1);
             } else if (x >= 232 && x <= 1194 && y >= 1066 && y <= 1818) {
-                numPlayers = 2;
-                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                
-                game = new Game(numPlayers, 1, startSet);
-                game.startGame();
-                choice = "fCard";
-                resetFortuneDeck();
+                startNewGame(2);
             } else if (x >= 1672 && x <= 2750 && y >= 284 && y <= 1060) {
-                numPlayers = 3;
-                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                
-                game = new Game(numPlayers, 1, startSet);
-                game.startGame();
-                choice = "fCard";
-                resetFortuneDeck();
+                startNewGame(3);
             } else if (x >= 1678 && x <= 2662 && y >= 1094 && y <= 1824) {
-                numPlayers = 4;
-                p1 = new Player("Player 1", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p2 = new Player("Player 2", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p3 = new Player("Player 3", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                p4 = new Player("Player 4", new AI(Math.random()), (ArrayList<Ingredient>) startSet.getStartBag());
-                
-                game = new Game(numPlayers, 1, startSet);
-                game.startGame();
-                choice = "fCard";
-                resetFortuneDeck();
+                startNewGame(4);
             }
         }
         // Fortune Card screen
@@ -1109,7 +1162,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
-            if (game.getCurrentPlayer().isFlaskFilled() == false && x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if (game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if (game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1122,7 +1175,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
             
-            if (x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
             {
                 if (game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1135,30 +1188,10 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
             
-            if (cPlay <= 4)
-            {
-                game.playTurn();
-            }
-            else if (cPlay >= 5)
-            {
-                game.playTurn();
-                choice = "vBoard";
-            }
-            
-            // Next / Continue button
+            // Next / Finish button: the next human buys, or (after the last one) the round is over
             if (hit(PHASE_BTN, e))
             {
-                if (cPlay <= 4)
-                {
-                    cPlay++;
-                }
-                else if (cPlay >= 5)
-                {
-                    choice = "vBoard";
-                    System.out.println("Round number: "+ rNum);
-                    game.evaluateRound();
-                    rNum++;
-                }
+                finishBuyer();
             }
         }
 
@@ -1331,7 +1364,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             
             // Flask / Ruby actions
-            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1343,7 +1376,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     System.out.println("Not enough rubies to refill flask.");
                 }
             }
-            if(x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1356,31 +1389,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
             
-            if(cPlay <= 4)
-        	{
-        		game.playTurn();
-        	}
-        	else if(cPlay >= 5)
-        	{
-                game.playTurn();
-        		choice = "vBoard";
-        	}
-            
-            // Next / Continue button
-            if(hit(PHASE_BTN, e))
-        	{
-                if(cPlay <= 4)
-                {
-                    cPlay++;
-                }
-                else if(cPlay >= 5)
-                {
-                    choice = "vBoard";
-                    System.out.println("Round number: "+ rNum);
-                    game.evaluateRound();
-                    rNum++;
-                }
-        	}
+            // Next / Finish button: the next human buys, or (after the last one) the round is over
+            if (hit(PHASE_BTN, e))
+            {
+                finishBuyer();
+            }
         }
         
         else if(choice.equals("bPhase22"))
@@ -1552,7 +1565,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
-            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1564,7 +1577,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     System.out.println("Not enough rubies to refill flask.");
                 }
             }
-            if(x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1577,31 +1590,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
             
-            if(cPlay <= 4)
-        	{
-        		game.playTurn();
-        	}
-        	else if(cPlay >= 5)
-        	{
-                game.playTurn();
-        		choice = "vBoard";
-        	}
-            
-            // Next / Continue button
-            if(hit(PHASE_BTN, e))
-        	{
-                if(cPlay < 4)
-                {
-                    cPlay++;
-                }
-                else if(cPlay >= 5)
-                {
-                    choice = "vBoard";
-                    System.out.println("Round number: "+ rNum);
-                    game.evaluateRound();
-                    rNum++;
-                }
-        	}
+            // Next / Finish button: the next human buys, or (after the last one) the round is over
+            if (hit(PHASE_BTN, e))
+            {
+                finishBuyer();
+            }
         }
 
         else if(choice.equals("bPhase32"))
@@ -1773,7 +1766,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
-            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1785,7 +1778,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     System.out.println("Not enough rubies to refill flask.");
                 }
             }
-            if(x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1798,31 +1791,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
             
-            if(cPlay <= 4)
-        	{
-        		game.playTurn();
-        	}
-        	else if(cPlay >= 5)
-        	{
-                game.playTurn();
-        		choice = "vBoard";
-        	}
-            
-            // Next / Continue button
-            if(hit(PHASE_BTN, e))
-        	{
-                if(cPlay <= 4)
-                {
-                    cPlay++;
-                }
-                else if(cPlay >= 5)
-                {
-                    choice = "vBoard";
-                    System.out.println("Round number: "+ rNum);
-                    game.evaluateRound();
-                    rNum++;
-                }
-        	}
+            // Next / Finish button: the next human buys, or (after the last one) the round is over
+            if (hit(PHASE_BTN, e))
+            {
+                finishBuyer();
+            }
         }
 
         else if(choice.equals("bPhase23"))
@@ -1987,7 +1960,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     else
                         System.out.println("Not enough coins to buy Purple 1-chip.");
                 }
-            if(game.getCurrentPlayer().isFlaskFilled() == false && x >=(1048*47)/40 && y >= (960*49)/40 && x<= (1378*47)/40 && y <= (1104*49)/40)
+            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -1999,7 +1972,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     System.out.println("Not enough rubies to refill flask.");
                 }
             }
-            if(x >=(1048*47)/40 && y >= (960*49)/40 && x<= (1378*47)/40 && y <= (1104*49)/40)
+            if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -2011,29 +1984,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     System.out.println("Not enough rubies to move drop forward.");
                 }
             }
-            if(cPlay <= 4)
-        	{
-        		game.playTurn();
-        	}
-        	else if(cPlay >= 5)
-        	{
-                game.playTurn();
-        		choice = "vBoard";
-        	}
-            if(hit(PHASE_BTN, e))
-        	{
-                if(cPlay <= 4)
-                {
-                    cPlay++;
-                }
-                else if(cPlay >= 5)
-                {
-                    choice = "vBoard";
-                    System.out.println("Round number: "+ rNum);
-                    game.evaluateRound();
-                    rNum++;
-                }
-        	}
+            // Next / Finish button: the next human buys, or (after the last one) the round is over
+            if (hit(PHASE_BTN, e))
+            {
+                finishBuyer();
+            }
         }
 
 
@@ -2214,7 +2169,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
-            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -2226,7 +2181,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     System.out.println("Not enough rubies to refill flask.");
                 }
             }
-            if(x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -2239,31 +2194,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
             
-            if(cPlay <= 4)
-        	{
-        		game.playTurn();
-        	}
-        	else if(cPlay >= 5)
-        	{
-                game.playTurn();
-        		choice = "vBoard";
-        	}
-            
-            // Next / Continue button
-            if(hit(PHASE_BTN, e))
-        	{
-                if(cPlay <= 4)
-                {
-                    cPlay++;
-                }
-                else if(cPlay >= 5)
-                {
-                    choice = "vBoard";
-                    System.out.println("Round number: "+ rNum);
-                    game.evaluateRound();
-                    rNum++;
-                }
-        	}
+            // Next / Finish button: the next human buys, or (after the last one) the round is over
+            if (hit(PHASE_BTN, e))
+            {
+                finishBuyer();
+            }
         }
 
         else if(choice.equals("bPhase24"))
@@ -2435,7 +2370,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
-            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -2447,7 +2382,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     System.out.println("Not enough rubies to refill flask.");
                 }
             }
-            if(x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -2460,31 +2395,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
             
-            if(cPlay <= 4)
-        	{
-        		game.playTurn();
-        	}
-        	else if(cPlay >= 5)
-        	{
-                game.playTurn();
-        		choice = "vBoard";
-        	}
-            
-            // Next / Continue button
-            if(hit(PHASE_BTN, e))
-        	{
-                if(cPlay <= 4)
-                {
-                    cPlay++;
-                }
-                else if(cPlay >= 5)
-                {
-                    choice = "vBoard";
-                    System.out.println("Round number: "+ rNum);
-                    game.evaluateRound();
-                    rNum++;
-                }
-        	}
+            // Next / Finish button: the next human buys, or (after the last one) the round is over
+            if (hit(PHASE_BTN, e))
+            {
+                finishBuyer();
+            }
         }
 
         else if(choice.equals("bPhase34"))
@@ -2656,7 +2571,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
-            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -2668,7 +2583,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                     System.out.println("Not enough rubies to refill flask.");
                 }
             }
-            if(x >= 1225 && y >= 1152 && x <= 1608 && y <= 1324)
+            if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
@@ -2681,66 +2596,25 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
             
-            if(cPlay <= 4)
-        	{
-        		game.playTurn();
-        	}
-        	else if(cPlay >= 5)
-        	{
-                game.playTurn();
-        		choice = "vBoard";
-        	}
-            
-            // Next / Continue button
-            if(hit(PHASE_BTN, e))
-        	{
-                if(cPlay <= 4)
-                {
-                    cPlay++;
-                }
-                else if(cPlay >= 5)
-                {
-                    choice = "vBoard";
-                    System.out.println("Round number: "+ rNum);
-                    game.evaluateRound();
-                    rNum++;
-                }
-        	}
+            // Next / Finish button: the next human buys, or (after the last one) the round is over
+            if (hit(PHASE_BTN, e))
+            {
+                finishBuyer();
+            }
         }
-        // VICTORY BOARD SCREEN -> Move Drop
+        // VICTORY BOARD SCREEN -> Move Drop: carry on to the next round (or the winner screen after the last round)
         else if(choice.equals("vBoard") && hit(MOVE_DROP_BTN, e))
         {
-            int numPMoved = 0;
-            if (numPMoved == 0 && numPlayers <= 4 && game != null)
-            {
-                gDSpot += p1.getPoints();
-                p1.moveDrop(p1.getPoints());
-                numPMoved++;
-
-                yDSpot += p4.getPoints();
-                p4.moveDrop(yDSpot);
-                numPMoved++;
-
-                rDSpot += p3.getPoints();
-                p3.moveDrop(rDSpot);
-                numPMoved++;
-
-                bDSpot += p2.getPoints();
-                p2.moveDrop(bDSpot);
-                numPMoved++;
-            }
-            
-            if (rNum < 9 && numPMoved == 4)
-            {
-                game.playRound();
-                resetFortuneDeck(); // Clears out the old card and shuffles a new hand
-                choice = "fCard";
-            }
-            else if (rNum >= 9 && numPMoved == 4)
+            if (game == null || game.isGameOver())
             {
                 System.out.println("Game Over! All rounds completed.");
                 choice = "winner";
                 if (game != null) game.determineWinners();
+            }
+            else
+            {
+                resetFortuneDeck(); // Clears out the old card and shuffles a new hand
+                choice = "fCard";
             }
         }
         
