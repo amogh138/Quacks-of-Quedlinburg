@@ -27,6 +27,9 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     // Chip pictures, looked up once per colour+value (null = no picture found, a plain disc is drawn instead)
     private final Map<String, BufferedImage> chipImageCache = new HashMap<>();
 
+    // Spot centres fitted to each particular pot picture, in that picture's own pixels (fitted once per run)
+    private static final Map<String, double[][]> FITTED_SPOTS = new HashMap<>();
+
 
     // The resolution the layout was designed on. Only used to turn design numbers into fractions.
     private static final double DESIGN_W = 3024.0;
@@ -72,28 +75,39 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
     private static final Color ORANGE = new Color(255, 140, 0);
 
+    // The fortune card drawn on the previous screen, shown in the card box
+    private BufferedImage fortuneCardImage;
 
+    // Called once when brewing is over and the game has moved on to the buying phase
+    private Runnable onBrewingFinished;
+    private boolean brewingFinishedSent = false;
+
+
+    // Centre of each of the 54 green spots (space 0 in the middle, spiralling out to space 53).
+    // Measured on the pot artwork by aligning all the blobs to one shared template, so each chip sits exactly on its
+    // blob. x is a fraction of the artwork's visible WIDTH and y a fraction of its visible HEIGHT, so the spots stay
+    // right even if the picture is stretched. (The very last space has no blob: it sits between its "35" and its tile.)
     private static final double[][] POT_SPOTS = {
-        {0.4597, 0.3007}, {0.5346, 0.3237}, {0.5864, 0.2776},
-        {0.5426, 0.2189}, {0.4643, 0.2166}, {0.3848, 0.2362},
-        {0.3439, 0.2884}, {0.3697, 0.3522}, {0.4368, 0.3936},
-        {0.5176, 0.4024}, {0.5958, 0.3817}, {0.6590, 0.3425},
-        {0.6826, 0.2777}, {0.6592, 0.2135}, {0.6021, 0.1648},
-        {0.5241, 0.1423}, {0.4466, 0.1446}, {0.3694, 0.1609},
-        {0.3057, 0.1942}, {0.2644, 0.2488}, {0.2546, 0.3136},
-        {0.2803, 0.3797}, {0.3363, 0.4308}, {0.4107, 0.4658},
-        {0.4921, 0.4757}, {0.5822, 0.4710}, {0.6589, 0.4438},
-        {0.7212, 0.3991}, {0.7592, 0.3370}, {0.7731, 0.2666},
-        {0.7519, 0.2011}, {0.7114, 0.1449}, {0.6453, 0.1023},
-        {0.5689, 0.0787}, {0.4892, 0.0730}, {0.4074, 0.0803},
-        {0.3326, 0.0987}, {0.2680, 0.1313}, {0.2108, 0.1736},
-        {0.1768, 0.2289}, {0.1611, 0.2927}, {0.1708, 0.3630},
-        {0.2017, 0.4270}, {0.2586, 0.4810}, {0.3281, 0.5204},
-        {0.4085, 0.5461}, {0.4967, 0.5563}, {0.5827, 0.5519},
-        {0.6702, 0.5293}, {0.7435, 0.4871}, {0.7968, 0.4354},
-        {0.8327, 0.3712}, {0.8447, 0.3005}, {0.8424, 0.2002},
+        {0.4600, 0.3794}, {0.5351, 0.4096}, {0.5865, 0.3521},
+        {0.5424, 0.2835}, {0.4636, 0.2723}, {0.3886, 0.2999},
+        {0.3475, 0.3655}, {0.3722, 0.4464}, {0.4391, 0.4982},
+        {0.5209, 0.5076}, {0.5979, 0.4832}, {0.6621, 0.4325},
+        {0.6854, 0.3524}, {0.6622, 0.2717}, {0.6040, 0.2104},
+        {0.5266, 0.1834}, {0.4472, 0.1854}, {0.3719, 0.2059},
+        {0.3074, 0.2485}, {0.2671, 0.3159}, {0.2569, 0.3981},
+        {0.2823, 0.4811}, {0.3385, 0.5444}, {0.4113, 0.5883},
+        {0.4956, 0.6006}, {0.5845, 0.5943}, {0.6615, 0.5600},
+        {0.7235, 0.5048}, {0.7614, 0.4264}, {0.7754, 0.3396},
+        {0.7547, 0.2566}, {0.7151, 0.1869}, {0.6482, 0.1339},
+        {0.5713, 0.1030}, {0.4906, 0.0949}, {0.4095, 0.1046},
+        {0.3348, 0.1275}, {0.2693, 0.1698}, {0.2120, 0.2227},
+        {0.1782, 0.2934}, {0.1632, 0.3721}, {0.1729, 0.4600},
+        {0.2040, 0.5403}, {0.2607, 0.6077}, {0.3299, 0.6574},
+        {0.4106, 0.6890}, {0.4982, 0.7024}, {0.5856, 0.6958},
+        {0.6716, 0.6686}, {0.7451, 0.6154}, {0.7995, 0.5509},
+        {0.8350, 0.4705}, {0.8472, 0.3818}, {0.8306, 0.2424},
     };
-    private static final double DEFAULT_POT_ASPECT = 868.0 / 691.0;   // width / height, used only if a pot image is missing
+    private static final double DEFAULT_POT_ASPECT = 868.0 / 693.0;   // width / height, used only if a pot image is missing
     private static final double CHIP_DIAMETER = 0.066;                 // fraction of the pot's visible width
     private static final double DROP_WIDTH = 0.080;                    // the drop marker, fraction of the pot's visible width
 
@@ -136,6 +150,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         g.drawString(text, x, y);
     }
 
+
     private void drawLeftMiddle(Graphics2D g, String text, Rectangle r, int pad) {
         FontMetrics fm = g.getFontMetrics();
         int y = r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent();
@@ -176,6 +191,32 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         }
         setFocusable(true);
         addMouseListener(this);
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                brewingFinishedSent = false;
+                checkBrewingFinished();
+            }
+        });
+    }
+
+    /** The picture of the fortune card that was drawn for this round. */
+    public void setFortuneCard(BufferedImage image) {
+        this.fortuneCardImage = image;
+        repaint();
+    }
+
+    /** What to do when everybody is done brewing and it is time to buy (the frame switches back to the market). */
+    public void setOnBrewingFinished(Runnable action) {
+        this.onBrewingFinished = action;
+    }
+
+    /** If the game has reached the buying phase, tell the frame once. */
+    private void checkBrewingFinished() {
+        if (game != null && game.isBuying() && !brewingFinishedSent && onBrewingFinished != null) {
+            brewingFinishedSent = true;
+            SwingUtilities.invokeLater(onBrewingFinished);
+        }
     }
 
     private BufferedImage safeRead(String path) {
@@ -360,7 +401,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             }
 
             drawDrop(g, p, pot, i);      // the board's drop sits on the first spot
-            drawChips(g, area, p, pot);
+            drawChips(g, area, p, pot, i);
             drawPotLabel(g, area, p, pot, i);
 
             if (p == active) {
@@ -374,11 +415,152 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         }
     }
 
-    /** Centre of a pot space, in pixels, for a pot drawn at the given rectangle. */
-    private Point spotCenter(int space, Rectangle pot) {
+    // ---- fitting the spot map to a pot picture ----------------------------------------------------
+    //
+    // The four pot pictures are not all cropped the same way, so a single fixed map would sit a little off on some
+    // of them. Each picture is therefore checked once: the map is shifted/stretched (4 numbers) until the 54 spots
+    // land on the 54 blobs, found as the places where the picture is more colourful than the pale ground. If no
+    // clear fit is found the plain map is used.
+
+    /** The 54 spot centres for this picture, in the picture's own pixels. */
+    private double[][] spotsFor(BufferedImage img, String key) {
+        double[][] cached = FITTED_SPOTS.get(key);     // kept for the whole run: the panel is rebuilt every round
+        if (cached != null) return cached;
+
+        Rectangle vb = visibleBounds(img);
+        double[] fit = fitSpotMap(img, vb);          // {scaleX, scaleY, shiftX, shiftY} as fractions of the visible box
+        double[][] out = new double[POT_SPOTS.length][2];
+        for (int i = 0; i < POT_SPOTS.length; i++) {
+            out[i][0] = vb.x + (fit[2] + fit[0] * POT_SPOTS[i][0]) * vb.width;
+            out[i][1] = vb.y + (fit[3] + fit[1] * POT_SPOTS[i][1]) * vb.height;
+        }
+        FITTED_SPOTS.put(key, out);
+        return out;
+    }
+
+    static String lastFitInfo = "";
+
+    // What the fit returns on the reference pot picture, where the plain map is exactly right: {scaleX, scaleY, shiftX, shiftY}
+    private static final double[] REF_FIT = {1.008, 1.004, 0.0028, 0.0056};
+
+    private double[] fitSpotMap(BufferedImage img, Rectangle vb) {
+        final double[] plain = {1, 1, 0, 0};
+        final int TW = 360;
+        double k = (double) TW / vb.width;
+        int TH = Math.max(8, (int) Math.round(vb.height * k));
+
+        // how colourful each (reduced) pixel is: blobs are saturated, the ground between them is pale
+        float[][] sum = new float[TH][TW];
+        int[][] count = new int[TH][TW];
+        for (int y = vb.y; y < vb.y + vb.height; y++) {
+            int i = Math.min(TH - 1, (int) ((y - vb.y) * k));
+            for (int x = vb.x; x < vb.x + vb.width; x++) {
+                int argb = img.getRGB(x, y);
+                int j = Math.min(TW - 1, (int) ((x - vb.x) * k));
+                count[i][j]++;
+                if ((argb >>> 24) < 128) continue;
+                int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
+                sum[i][j] += (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b))) / 255f;
+            }
+        }
+        float[][] chroma = new float[TH][TW];
+        for (int i = 0; i < TH; i++) for (int j = 0; j < TW; j++) chroma[i][j] = count[i][j] == 0 ? 0 : sum[i][j] / count[i][j];
+
+        // difference of two blurs = "blob detector" tuned to the size of a spot
+        float[][] fine = blur(chroma, 6.0), coarse = blur(chroma, 12.0);
+        float[][] dog = new float[TH][TW];
+        for (int i = 0; i < TH; i++) for (int j = 0; j < TW; j++) dog[i][j] = fine[i][j] - coarse[i][j];
+
+        double base = fitScore(dog, TW, TH, 1, 1, 0, 0);
+        double best = base, bsx = 1, bsy = 1, btx = 0, bty = 0;
+        double sum1 = 0, sum2 = 0; long n = 0;
+
+        // coarse search
+        for (double sx = 0.88; sx <= 1.12001; sx += 0.02)
+            for (double sy = 0.88; sy <= 1.12001; sy += 0.02)
+                for (double tx = -0.07; tx <= 0.07001; tx += 0.007)
+                    for (double ty = -0.07; ty <= 0.07001; ty += 0.007) {
+                        double sc = fitScore(dog, TW, TH, sx, sy, tx, ty);
+                        sum1 += sc; sum2 += sc * sc; n++;
+                        if (sc > best) { best = sc; bsx = sx; bsy = sy; btx = tx; bty = ty; }
+                    }
+        // fine search around the best
+        double fsx = bsx, fsy = bsy, ftx = btx, fty = bty;
+        for (double sx = fsx - 0.02; sx <= fsx + 0.02001; sx += 0.004)
+            for (double sy = fsy - 0.02; sy <= fsy + 0.02001; sy += 0.004)
+                for (double tx = ftx - 0.007; tx <= ftx + 0.00701; tx += 0.0014)
+                    for (double ty = fty - 0.007; ty <= fty + 0.00701; ty += 0.0014) {
+                        double sc = fitScore(dog, TW, TH, sx, sy, tx, ty);
+                        if (sc > best) { best = sc; bsx = sx; bsy = sy; btx = tx; bty = ty; }
+                    }
+
+        double mean = sum1 / n, sd = Math.sqrt(Math.max(1e-12, sum2 / n - mean * mean));
+        double z = (best - mean) / sd;                      // how clearly the 54 spots lock onto the 54 blobs
+        double zBase = (base - mean) / sd;                  // the same for the plain, un-fitted map
+        lastFitInfo = String.format("z(best)=%.2f z(plain)=%.2f best=(sx %.3f sy %.3f tx %.4f ty %.4f)", z, zBase, bsx, bsy, btx, bty);
+        // Only move away from the plain map when the fit is clearly better; when the plain map already lands on the
+        // blobs (as it does for the pot picture the map was measured on) it is left alone.
+        if (z < 3.5 || z - zBase < 1.1) {
+            return plain;
+        }
+        // The blob detector peaks a few pixels from the true centre of a spot. That offset is the same for every
+        // picture, so it is measured once on the reference picture (REF_FIT) and taken out here.
+        double sxu = bsx / REF_FIT[0], syu = bsy / REF_FIT[1];
+        return new double[]{sxu, syu, btx - sxu * REF_FIT[2], bty - syu * REF_FIT[3]};
+    }
+
+    /** Sum of the blob-detector response at the 54 spots for one candidate shift/stretch. */
+    private double fitScore(float[][] dog, int tw, int th, double sx, double sy, double tx, double ty) {
+        double total = 0;
+        for (double[] spot : POT_SPOTS) {
+            double x = (tx + sx * spot[0]) * tw, y = (ty + sy * spot[1]) * th;
+            total += sample(dog, x, y);
+        }
+        return total;
+    }
+
+    private static double sample(float[][] a, double x, double y) {
+        int h = a.length, w = a[0].length;
+        if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return 0;
+        int x0 = (int) x, y0 = (int) y, x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+        double fx = x - x0, fy = y - y0;
+        return (a[y0][x0] * (1 - fx) + a[y0][x1] * fx) * (1 - fy) + (a[y1][x0] * (1 - fx) + a[y1][x1] * fx) * fy;
+    }
+
+    private static float[][] blur(float[][] src, double sigma) {
+        int h = src.length, w = src[0].length, r = (int) Math.ceil(sigma * 3);
+        float[] kernel = new float[2 * r + 1];
+        float total = 0;
+        for (int i = -r; i <= r; i++) { kernel[i + r] = (float) Math.exp(-(i * i) / (2 * sigma * sigma)); total += kernel[i + r]; }
+        for (int i = 0; i < kernel.length; i++) kernel[i] /= total;
+        float[][] tmp = new float[h][w], out = new float[h][w];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                float acc = 0;
+                for (int i = -r; i <= r; i++) acc += kernel[i + r] * src[y][Math.max(0, Math.min(w - 1, x + i))];
+                tmp[y][x] = acc;
+            }
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                float acc = 0;
+                for (int i = -r; i <= r; i++) acc += kernel[i + r] * tmp[Math.max(0, Math.min(h - 1, y + i))][x];
+                out[y][x] = acc;
+            }
+        return out;
+    }
+
+    /** Centre of a pot space, in pixels, for the pot of the given seat drawn at the given rectangle. */
+    private Point spotCenter(int space, Rectangle pot, int seat) {
         int s = Math.max(0, Math.min(space, POT_SPOTS.length - 1));
-        return new Point(pot.x + (int) Math.round(POT_SPOTS[s][0] * pot.width),
-                         pot.y + (int) Math.round(POT_SPOTS[s][1] * pot.width));
+        BufferedImage img = potImage(seat);
+        if (img == null) {
+            return new Point(pot.x + (int) Math.round(POT_SPOTS[s][0] * pot.width),
+                             pot.y + (int) Math.round(POT_SPOTS[s][1] * pot.height));
+        }
+        Rectangle vb = visibleBounds(img);
+        double[] spot = spotsFor(img, "seat" + seat + ":" + img.getWidth() + "x" + img.getHeight())[s];
+        return new Point(pot.x + (int) Math.round((spot[0] - vb.x) * pot.width / vb.width),
+                         pot.y + (int) Math.round((spot[1] - vb.y) * pot.height / vb.height));
     }
 
     // ---- the drop marker -------------------------------------------
@@ -392,9 +574,13 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         }
     }
 
+    public void drawRubies(Graphics g) {}
+    public void drawFlask(Graphics g) {}
+    public void drawRattail(Graphics g) {}
+    
     /** The board's own drop (green board = green drop, ...) on its first spot. Chips are counted from here. */
     private void drawDrop(Graphics2D g, Player p, Rectangle pot, int seat) {
-        Point c = spotCenter(p.getStartPosition(), pot);
+        Point c = spotCenter(p.getStartPosition(), pot, seat);
         int w = (int) Math.round(DROP_WIDTH * pot.width);
         BufferedImage img = dropImage(seat);
         if (img != null) {
@@ -467,7 +653,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         return paths;
     }
 
-    private void drawChips(Graphics2D g, Rectangle area, Player p, Rectangle pot) {
+    private void drawChips(Graphics2D g, Rectangle area, Player p, Rectangle pot, int seat) {
         List<Ingredient> chips = p.getPot();
         List<Integer> spaces = p.getPotSpaces();
         int d = (int) Math.round(CHIP_DIAMETER * pot.width);
@@ -478,7 +664,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             Ingredient chip = chips.get(i);
             running += chip.getValue();
             int space = (i < spaces.size()) ? spaces.get(i) : running;
-            Point c = spotCenter(space, pot);
+            Point c = spotCenter(space, pot, seat);
 
             BufferedImage img = chipImage(chip);
             if (img != null) {
@@ -555,7 +741,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     private void drawCard(Graphics2D g, Rectangle area) {
         Rectangle box = toPixels(CARD_BOX, area);
         Card current = game.getCurrentCard();
-        BufferedImage img = current == null ? null : current.getImage();
+        BufferedImage img = fortuneCardImage != null ? fortuneCardImage : (current == null ? null : current.getImage());
 
         // title
         g.setColor(Color.WHITE);
@@ -565,7 +751,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
         Rectangle card;
         if (img != null) {
-            double aspect = (double) img.getWidth() / img.getHeight();
+           double aspect = (double) img.getWidth() / img.getHeight();
             int h = box.height, w = (int) Math.round(h * aspect);
             if (w > box.width) { w = box.width; h = (int) Math.round(w / aspect); }
             card = new Rectangle(box.x + (box.width - w) / 2, box.y + (box.height - h) / 2, w, h);
@@ -735,6 +921,12 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
                 game.choose(false);
             }
         } else if (game.isBrewing()) {
+            List<Player> players = game.getPlayers();
+            for (int i = 0; i < Math.min(players.size(), POT_CELLS.length); i++) {
+                if (potContentRect(i, area).contains(p)) {
+                    game.selectPlayer(players.get(i));
+                }
+            }
             if (toPixels(DRAW_BTN, area).contains(p)) {
                 if (canDrawCurrent()) game.drawForCurrentPlayer();
             } else if (toPixels(STOP_BTN, area).contains(p)) {
@@ -744,6 +936,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             }
         }
         repaint();
+        checkBrewingFinished();
     }
 
     public void mouseClicked(MouseEvent e) {}

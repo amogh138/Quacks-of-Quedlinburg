@@ -67,9 +67,14 @@ public class Game {
         // --------------------------------------------------------
 
         int length = 54;
-        int[] coinTrack = new int[length];
-        int[] pointTrack = new int[length];
+        // What each pot space is worth, read from the pot picture: the big printed number is the coins,
+        // the small number on the brown tile is the victory points, and the red gems are the ruby spaces.
+        int[] coinTrack = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 30, 30, 31, 31, 32, 32, 33, 33, 35};
+        int[] pointTrack = {0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 14, 15};
         boolean[] rubySpaces = new boolean[length];
+        for (int rubySpace : new int[]{5, 9, 13, 16, 20, 24, 28, 30, 34, 36, 40, 42, 46, 50, 52}) {
+            rubySpaces[rubySpace] = true;
+        }
         this.board = new Board(length, 300, coinTrack, pointTrack, rubySpaces);
         
         this.round = 1;
@@ -215,6 +220,9 @@ public class Game {
             p.resume();
         }
         giveRatTails();
+        if (!players.isEmpty()) {
+            currentPlayer = players.get(0);
+        }
         addMessage("Round " + round + " has started.");
     }
 
@@ -243,9 +251,7 @@ public class Game {
                 drawChip(p);
             }
         }
-        if (everyoneStopped()) {
-            endBrewing();
-        }
+        afterBrewingAction();
     }
 
     /** Draws one chip from the current player's bag. */
@@ -258,9 +264,7 @@ public class Game {
             return;
         }
         drawChip(p);
-        if (everyoneStopped()) {
-            endBrewing();
-        }
+        afterBrewingAction();
     }
 
     /** Draws one chip from every player's bag at the same time (players who stopped or exploded are skipped). */
@@ -270,13 +274,11 @@ public class Game {
         }
         for (int i = 0; i < players.size(); i++) {
             Player p = players.get(i);
-            if (!p.isStopped() && !p.isExploded() && !p.getBag().isEmpty()) {
+            if (isDrawing(p)) {
                 drawChip(p);
             }
         }
-        if (everyoneStopped()) {
-            endBrewing();
-        }
+        afterBrewingAction();
     }
 
     /** The current player stops drawing. */
@@ -284,6 +286,71 @@ public class Game {
         int index = players.indexOf(getCurrentPlayer());
         if (index >= 0) {
             stopPlayer(index);
+        }
+    }
+
+    /** Makes a human player who is still drawing the current player. */
+    public void selectPlayer(Player p) {
+        if (p != null && players.contains(p) && !p.isAI() && isDrawing(p) && isBrewing()) {
+            currentPlayer = p;
+        }
+    }
+
+    private static boolean isDrawing(Player p) {
+        return p != null && !p.isStopped() && !p.isExploded() && !p.getBag().isEmpty();
+    }
+
+    private boolean allHumansFinished() {
+        for (int i = 0; i < players.size(); i++) {
+            Player p = players.get(i);
+            if (!p.isAI() && isDrawing(p)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Once every human is done (stopped or exploded), the computer players finish their pots by themselves. */
+    private void finishAiBrewing() {
+        for (int i = 0; i < players.size(); i++) {
+            Player p = players.get(i);
+            if (p.isAI()) {
+                while (isDrawing(p)) {
+                    drawChip(p);
+                }
+            }
+        }
+    }
+
+    /** If the current player can no longer draw, hand the turn to the next human who still can. */
+    private void advanceCurrentHuman() {
+        if (isDrawing(getCurrentPlayer()) || players.isEmpty()) {
+            return;
+        }
+        int start = Math.max(0, players.indexOf(getCurrentPlayer()));
+        for (int step = 1; step <= players.size(); step++) {
+            Player p = players.get((start + step) % players.size());
+            if (!p.isAI() && isDrawing(p)) {
+                currentPlayer = p;
+                return;
+            }
+        }
+    }
+
+    /**
+     * Runs after every drawing action. When all the humans are finished the computers finish their pots,
+     * and when nobody can draw any more the round moves on (reward choices, then buying).
+     */
+    private void afterBrewingAction() {
+        if (gameOver || choosing || buying) {
+            return;
+        }
+        if (allHumansFinished()) {
+            finishAiBrewing();
+        }
+        advanceCurrentHuman();
+        if (everyoneStopped()) {
+            endBrewing();
         }
     }
 
@@ -343,9 +410,7 @@ public class Game {
         }
         players.get(index).stop();
         addMessage(players.get(index).getName() + " stopped.");
-        if (everyoneStopped()) {
-            endBrewing();
-        }
+        afterBrewingAction();
     }
 
     public void useFlask(int index) {
@@ -403,6 +468,13 @@ public class Game {
         for (int i = 0; i < players.size(); i++) {
             Player p = players.get(i);
             if (p.isExploded() && !decided[i]) {
+                if (p.isAI()) {
+                    boolean coins = p.getAI().takeCoins(p, board, round);
+                    p.setTakeCoins(coins);
+                    decided[i] = true;
+                    addMessage(p.getName() + (coins ? " chose coins." : " chose points."));
+                    continue;
+                }
                 current = i;
                 return;
             }
@@ -570,6 +642,7 @@ public class Game {
             return;
         }
         Player p = players.get(current);
+        currentPlayer = p;
         if (p.isAI()) {
             aiBuy(p);
             decided[current] = true;
