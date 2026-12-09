@@ -869,7 +869,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     Player current = game.getCurrentPlayer();
 
     boolean canUseFlask = current != null
-        && current.isBrewing()
+        && game.isBrewing()
         && !current.isExploded()
         && current.isFlaskFilled();
 

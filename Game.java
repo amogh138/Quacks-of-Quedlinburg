@@ -942,7 +942,7 @@ private void resolveBlackChips(Player p) {
     Player player = players.get(index);
 
     // Player must still be brewing and must not have busted.
-    if (!player.isBrewing() || player.isExploded()) {
+    if (!isBrewing() || player.isExploded()) {
         return;
     }
 
@@ -965,8 +965,18 @@ private void resolveBlackChips(Player p) {
         return;
     }
 
-    // Return the last cherry bomb.
-    player.undoLast();
+    // Return the last cherry bomb to the bag and undo everything it did.
+    player.getPot().remove(player.getPot().size() - 1);
+    if (!player.getPotSpaces().isEmpty()) {
+        player.getPotSpaces().remove(player.getPotSpaces().size() - 1);
+    }
+    player.getBag().add(lastIngredient);
+    player.lowerBombs(lastIngredient.getValue());
+
+    int before = player.getPotSpaces().isEmpty()
+            ? player.getRatTails()
+            : player.getPotSpaces().get(player.getPotSpaces().size() - 1);
+    player.move(before - player.getPosition());
 
     // Mark the flask as used.
     player.useFlask();
