@@ -156,8 +156,13 @@ public class IngredientSet {
         return set;
     }
 
+    public int getSetNumber() {
+        return setNumber;
+    }
+
     public static IngredientSet getSet1() {
         IngredientSet set = new IngredientSet("Set 1", "Standard game rules");
+        set.setNumber(1);
 
         set.addIngredient(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "Draw 1 chip from bag", null));
         set.addIngredient(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "Draw 2 chips from bag", null));
@@ -186,6 +191,7 @@ public class IngredientSet {
 
     public static IngredientSet getSet2() {
         IngredientSet set = new IngredientSet("Set 2", "Intermediate difficulty");
+        set.setNumber(2);
 
         set.addIngredient(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "Cherry bomb insurance", null));
         set.addIngredient(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "Cherry bomb insurance", null));
@@ -214,6 +220,7 @@ public class IngredientSet {
 
     public static IngredientSet getSet3() {
         IngredientSet set = new IngredientSet("Set 3", "Advanced strategies");
+        set.setNumber(3);
 
         set.addIngredient(new Ingredient("Blue 1-chip", "blue", 1, 4, 1, "Ruby on ruby space", null));
         set.addIngredient(new Ingredient("Blue 2-chip", "blue", 2, 8, 1, "Ruby on ruby space", null));
@@ -242,6 +249,7 @@ public class IngredientSet {
 
     public static IngredientSet getSet4() {
         IngredientSet set = new IngredientSet("Set 4", "Expert level");
+        set.setNumber(4);
 
         set.addIngredient(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "VP on ruby space", null));
         set.addIngredient(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "2 VP on ruby space", null));

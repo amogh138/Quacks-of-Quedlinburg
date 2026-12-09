@@ -12,7 +12,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     private BufferedImage selectSet, menu, rPg1, rPg2, rPg3, rPg4, rPg5, rPg6, rPg7, rPg8, pNum, busted, fCard, vBoard, yDrop, gDrop, rDrop, bDrop;
     private BufferedImage q1, q2, q3, q4, board, fMarker, winner;
     private BufferedImage bPhase21, bPhase22, bPhase23, bPhase24, bPhase31, bPhase32, bPhase33, bPhase34;
-    public BufferedImage bFCard1, bFCard2, bFCard3, bFCard4, bFCard5, bFCard6, bFCard7, bFCard8, bFCard9;
+    public BufferedImage bFCard1, bFCard2, bFCard3, bFCard4, bFCard5, bFCard6, bFCard7, bFCard8, bFCard9, bFCard10, bFCard11;
     public BufferedImage pFCard1, pFCard2, pFCard3, pFCard4, pFCard5, pFCard6, pFCard7, pFCard8, pFCard9;
 
     private Game game;
@@ -230,11 +230,17 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         numPlayers = humans;
         game = new Game(4, humans, startSet);
         game.startGame();
+
         linkPlayers();
+
         rNum = 0;
         cPlay = 0;
         choice = "fCard";
+
         resetFortuneDeck();
+        syncFortuneCardFromGame();
+
+        repaint();
     }
 
     /** The coin/ruby texts on the market screens show the real players of the game. */
@@ -262,14 +268,17 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         int shownPlayers = (game == null) ? numPlayers : game.getPlayers().size();   // 4 players: the 3-4 player market
         choice = selectedMarket = "bPhase" + (shownPlayers <= 2 ? "2" : "3") + selectedSet;
         cPlay = 0;
+        clearMarketMessage();
     }
 
     /** The current human is done buying: the next human buys, or after the last one the round is over. */
     private void finishBuyer() {
         if (game == null) return;
+
+        clearMarketMessage();
         game.doneBuying();
+
         if (!game.isBuying()) {
-            // everyone has bought; the game has already set up the next round (or ended)
             rNum++;
             updateVictoryMarkers();
             choice = "vBoard";
@@ -294,12 +303,138 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     private static final double MARKET_COINS_X = 480;
     private static final double MARKET_RUBIES_X = 906;
     private static final double MARKET_FONT = 72;
+    private static final Rectangle2D.Double MARKET_MESSAGE_BOX = rel(130, 1795, 1220, 70);   // bottom of the left panel
     private static final Rectangle2D.Double[] MARKET_ROW_BOX = {
         rel(156, MARKET_ROW_Y[0] - 125, 1164, 250),
         rel(156, MARKET_ROW_Y[1] - 125, 1164, 250),
         rel(156, MARKET_ROW_Y[2] - 125, 1164, 250),
         rel(156, MARKET_ROW_Y[3] - 125, 1164, 250)
     };
+
+    // The message shown at the bottom of the market: what the buyer just bought, or why something could not be bought
+    private String marketMessage = "";
+    private boolean marketMessageIsError = false;
+    private final java.util.List<String> boughtThisTurn = new java.util.ArrayList<>();
+    private int spentThisTurn = 0;
+
+    // The market sells at most 2 ingredients per turn, and they must be different ingredients (colours).
+    private static final int MAX_PURCHASES = 2;
+    private final java.util.Set<String> boughtColorsThisTurn = new java.util.HashSet<>();
+
+    // Cheapest chip of each colour on each market screen (so we know when a buyer cannot afford anything else)
+    private static final java.util.Map<String, java.util.Map<String, Integer>> MARKET_MIN_COST = new java.util.HashMap<>();
+    static {
+        MARKET_MIN_COST.put("bPhase21", java.util.Map.of("black", 10, "blue", 5, "green", 4, "purple", 9, "red", 6, "yellow", 8));
+        MARKET_MIN_COST.put("bPhase22", java.util.Map.of("black", 10, "blue", 5, "green", 6, "purple", 12, "red", 4, "yellow", 9));
+        MARKET_MIN_COST.put("bPhase23", java.util.Map.of("black", 10, "blue", 4, "green", 6, "purple", 10, "red", 5, "yellow", 8));
+        MARKET_MIN_COST.put("bPhase24", java.util.Map.of("black", 10, "blue", 5, "green", 4, "purple", 11, "red", 7, "yellow", 8));
+        MARKET_MIN_COST.put("bPhase31", java.util.Map.of("black", 10, "blue", 5, "green", 4, "purple", 9, "red", 6, "yellow", 8));
+        MARKET_MIN_COST.put("bPhase32", java.util.Map.of("black", 10, "blue", 5, "green", 6, "purple", 12, "red", 4, "yellow", 9));
+        MARKET_MIN_COST.put("bPhase33", java.util.Map.of("black", 10, "blue", 4, "green", 6, "purple", 10, "red", 5, "yellow", 8));
+        MARKET_MIN_COST.put("bPhase34", java.util.Map.of("black", 10, "blue", 5, "green", 4, "purple", 11, "red", 7, "yellow", 8));
+    }
+
+    /** Same locks as the books themselves: yellow from round 3, purple only in round 4. */
+    private boolean bookUnlocked(String color) {
+        if (color.equals("yellow")) return rNum >= 2;
+        if (color.equals("purple")) return rNum == 3;
+        return true;
+    }
+
+    /** Can this buyer still buy something that is allowed (a new colour they can afford)? */
+    private boolean canStillBuy(Player buyer) {
+        if (boughtThisTurn.size() >= MAX_PURCHASES) return false;
+        java.util.Map<String, Integer> sells = MARKET_MIN_COST.get(choice.startsWith("bPhase") ? choice : selectedMarket);
+        if (sells == null) return false;
+        for (java.util.Map.Entry<String, Integer> item : sells.entrySet()) {
+            if (boughtColorsThisTurn.contains(item.getKey()) || !bookUnlocked(item.getKey())) continue;
+            if (buyer.getCoins() >= item.getValue()) return true;
+        }
+        return false;
+    }
+
+    /** Checks the "2 different ingredients" rule before a purchase; sets the message if the purchase is not allowed. */
+    private boolean mayBuy(String itemName, String color) {
+        Player buyer = game.getCurrentPlayer();
+
+        // Yellow ingredients unlock at the start of Round 3
+        if (color.equals("yellow") && game.getRound() < 3) {
+            marketMessage = "Yellow ingredients unlock in Round 3!";
+            marketMessageIsError = true;
+            return false;
+        }
+
+        // Purple ingredients unlock at the start of Round 4
+        if (color.equals("purple") && game.getRound() < 4) {
+            marketMessage = "Purple ingredients unlock in Round 4!";
+            marketMessageIsError = true;
+            return false;
+        }
+
+        if (boughtThisTurn.size() >= MAX_PURCHASES) {
+            marketMessage = buyer.getName() + " already bought 2 ingredients (" + String.join(", ", boughtThisTurn) + "). Press Next to continue.";
+            marketMessageIsError = true;
+            return false;
+        }
+
+        if (boughtColorsThisTurn.contains(color)) {
+            marketMessage = buyer.getName() + " already bought a " + color + " ingredient: the 2 ingredients have to be different.";
+            marketMessageIsError = true;
+            return false;
+        }
+
+        return true;
+    }
+
+
+    private void showBought(String itemName, String color, int cost) {
+        boughtColorsThisTurn.add(color);
+        boughtThisTurn.add(itemName);
+        spentThisTurn += cost;
+        marketMessage = game.getCurrentPlayer().getName() + " bought: " + String.join(", ", boughtThisTurn)
+                + " (" + spentThisTurn + " coins spent, " + boughtThisTurn.size() + " of " + MAX_PURCHASES + " ingredients)";
+        marketMessageIsError = false;
+    }
+
+    private void showNotEnough(String itemName, int cost) {
+        Player buyer = game.getCurrentPlayer();
+        marketMessage = "Not enough coins to buy " + itemName + ": it costs " + cost + " and " + buyer.getName()
+                + " has " + buyer.getCoins() + ".";
+        marketMessageIsError = true;
+    }
+
+    private void showRubyMessage(String text, boolean isError) {
+        marketMessage = text;
+        marketMessageIsError = isError;
+    }
+
+    /** A new buyer starts: forget what the last one bought. */
+    private void clearMarketMessage() {
+        marketMessage = "";
+        marketMessageIsError = false;
+        boughtThisTurn.clear();
+        boughtColorsThisTurn.clear();
+        spentThisTurn = 0;
+    }
+
+    private void drawLocked(Graphics g, int x, int y, int width, int height) {
+        Graphics2D g2 = (Graphics2D) g.create();
+
+        g2.setColor(new Color(0, 0, 0, 150));
+        g2.fillRoundRect(x, y, width, height, 8, 8);
+
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font("Arial", Font.BOLD, 15));
+
+        FontMetrics fm = g2.getFontMetrics();
+
+        int textX = x + (width - fm.stringWidth("LOCKED")) / 2;
+        int textY = y + (height - fm.getHeight()) / 2 + fm.getAscent();
+
+        g2.drawString("LOCKED", textX, textY);
+
+        g2.dispose();
+    }
 
     private void drawMarketOverlay(Graphics g) {
         if (p1 == null || p2 == null || p3 == null || p4 == null) return;
@@ -318,6 +453,27 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
         }
 
+        // the market message (what was just bought / why something could not be bought)
+        String shownMessage = marketMessage;
+        boolean shownIsError = marketMessageIsError;
+        if (shownMessage.isEmpty() && buyer != null) {
+            shownMessage = buyer.getName() + ": buy " + MAX_PURCHASES + " different ingredients (" + boughtThisTurn.size() + " of " + MAX_PURCHASES + " bought)";
+        }
+        if (!shownMessage.isEmpty()) {
+            Rectangle strip = toPixels(MARKET_MESSAGE_BOX);
+            int size = Math.max(8, (int) Math.round(44 * getScale()));
+            Font f = new Font("Arial", Font.BOLD, size);
+            FontMetrics mfm = g2.getFontMetrics(f);
+            while (size > 8 && mfm.stringWidth(shownMessage) > strip.width) {
+                size--;
+                f = f.deriveFont((float) size);
+                mfm = g2.getFontMetrics(f);
+            }
+            g2.setFont(f);
+            g2.setColor(marketMessage.isEmpty() ? Color.WHITE : (shownIsError ? new Color(255, 120, 100) : new Color(160, 255, 160)));
+            g2.drawString(shownMessage, strip.x, strip.y + (strip.height - mfm.getHeight()) / 2 + mfm.getAscent());
+        }
+
         g2.setFont(new Font("Arial", Font.BOLD, Math.max(8, (int) Math.round(MARKET_FONT * getScale()))));
         FontMetrics fm = g2.getFontMetrics();
         for (int i = 0; i < 4; i++) {
@@ -330,11 +486,12 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     }
 
     private void startBrewingPhase() {
-        if (temp != null) {
-            temp.setGame(game, activeDrawnCard);
-            temp.setStartBrewing(true);
-        }
+    syncFortuneCardFromGame();
+    if (temp != null) {
+        temp.setGame(game, activeDrawnCard);
+        temp.setStartBrewing(true);
     }
+}
 
     public QuacksExtraPanel() {
         this(null);
@@ -389,6 +546,8 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             bFCard7 = ImageIO.read(QuacksExtraPanel.class.getResource("Image/BlueCard7.png"));
             bFCard8 = ImageIO.read(QuacksExtraPanel.class.getResource("Image/BlueCard8.png"));
             bFCard9 = ImageIO.read(QuacksExtraPanel.class.getResource("Image/BlueCard9.png"));
+            bFCard10 = ImageIO.read(QuacksExtraPanel.class.getResource("Image/BlueCard10.png"));
+            bFCard11 = ImageIO.read(QuacksExtraPanel.class.getResource("Image/BlueCard11.png"));
             
             pFCard1 = ImageIO.read(QuacksExtraPanel.class.getResource("Image/PinkCard1.png"));
             pFCard2 = ImageIO.read(QuacksExtraPanel.class.getResource("Image/PinkCard2.png"));
@@ -411,29 +570,35 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     
     private void resetFortuneDeck() {
         fortuneDeck.clear();
-        if (bFCard1 != null) fortuneDeck.add(bFCard1);
-        if (bFCard2 != null) fortuneDeck.add(bFCard2);
-        if (bFCard3 != null) fortuneDeck.add(bFCard3);
-        if (bFCard4 != null) fortuneDeck.add(bFCard4);
-        if (bFCard5 != null) fortuneDeck.add(bFCard5);
-        if (bFCard6 != null) fortuneDeck.add(bFCard6);
-        if (bFCard7 != null) fortuneDeck.add(bFCard7);
-        if (bFCard8 != null) fortuneDeck.add(bFCard8);
-        if (bFCard9 != null) fortuneDeck.add(bFCard9);
-        
-        if (pFCard1 != null) fortuneDeck.add(pFCard1);
-        if (pFCard2 != null) fortuneDeck.add(pFCard2);
-        if (pFCard3 != null) fortuneDeck.add(pFCard3);
-        if (pFCard4 != null) fortuneDeck.add(pFCard4);
-        if (pFCard5 != null) fortuneDeck.add(pFCard5);
-        if (pFCard6 != null) fortuneDeck.add(pFCard6);
-        if (pFCard7 != null) fortuneDeck.add(pFCard7);
-        if (pFCard8 != null) fortuneDeck.add(pFCard8);
-        if (pFCard9 != null) fortuneDeck.add(pFCard9);
-        
-        Collections.shuffle(fortuneDeck);
         activeDrawnCard = null;
     }
+
+    private void syncFortuneCardFromGame() {
+        if (game == null || game.getCurrentCard() == null) {
+            activeDrawnCard = null;
+            return;
+        }
+
+        int cardNum = game.getCurrentCard().getCardNum();
+        activeDrawnCard = getFortuneCardImage(cardNum);
+    }
+
+    private BufferedImage getFortuneCardImage(int cardNum) {
+    switch (cardNum) {
+        case 1:  return bFCard1;
+        case 2:  return bFCard2;
+        case 3:  return bFCard3;
+        case 4:  return bFCard4;
+        case 5:  return bFCard5;
+        case 6:  return bFCard6;
+        case 7:  return bFCard7;
+        case 8:  return bFCard8;
+        case 9:  return bFCard9;
+        case 10: return bFCard10;
+        case 11: return bFCard11;
+        default: return null;
+    }
+}
     
     public void paint(Graphics g) {
         super.paint(g);
@@ -473,7 +638,14 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             g.drawImage(activeDrawnCard, cardRect.x, cardRect.y, cardRect.width, cardRect.height, null);
             
             // Start brewing button (position/size come from START_BREW_BTN, shared with the click handler)
-            drawButton(g, START_BREW_BTN, new Color(51, 99, 193), "START BREWING", 0.78);
+            if(rNum == 0)
+            {
+                drawButton(g, START_BREW_BTN, new Color(51, 99, 193), "START BREWING", 0.78);
+            }
+            else if(rNum > 0)
+            {
+                drawButton(g, START_BREW_BTN, new Color(51, 99, 193), "START BREWING", 0.78);
+            }
         }
     } 
         else if (choice.equals("busted")) {
@@ -873,11 +1045,9 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         // Fortune Card screen
         else if (choice.equals("fCard")) {
             if (activeDrawnCard == null && x >= 1162 && x <= 1858 && y >= 820 && y <= 1150) {
-                if (!fortuneDeck.isEmpty()) {
-                    activeDrawnCard = fortuneDeck.remove(0);
-                    cPlay = 0;
-                }
-            } else if (activeDrawnCard != null && hit(START_BREW_BTN, e)) {
+    syncFortuneCardFromGame();
+    cPlay = 0;
+} else if (activeDrawnCard != null && hit(START_BREW_BTN, e)) {
                 startBrewingPhase();
             }
         }
@@ -1001,177 +1171,238 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             //#1
             if (x >= 874 && x <= 903 && y >= 187 && y <= 234)
             {
-                if (game.getCurrentPlayer().getCoins() >= 4)
+                if(!mayBuy("Green 1-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 4)
                 {
                     game.getCurrentPlayer().spendCoins(4);
-                    game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 4, 1, "Ruby bonus", null));    
+                    game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 4, 1, "Ruby bonus", null));
+                    showBought("Green 1-chip", "green", 4);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 1-chip.");
+                    showNotEnough("Green 1-chip", 4);
             }
             //#2
             else if (x >= 910 && x <= 943 && y >= 181 && y <= 229)
             {
-                if (game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Green 2-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
-                    game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 8, 1, "Ruby bonus", null));    
+                    game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 8, 1, "Ruby bonus", null));
+                    showBought("Green 2-chip", "green", 8);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 2-chip.");
+                    showNotEnough("Green 2-chip", 8);
             }
             //#3
             else if (x >= 953 && x <= 984 && y >= 181 && y <= 233)
             {
-                if (game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Green 4-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 4-chip", "green", 4, 14, 1, "Ruby bonus", null));
+                    showBought("Green 4-chip", "green", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 4-chip.");
+                    showNotEnough("Green 4-chip", 14);
             }
             
             // Black
             if (x >= 1227 && x <= 1268 && y >= 175 && y <= 223)
             {
-                if (game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Black 1-chip", "black"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Black 1-chip", "black", 1, 10, 1, "Ruby bonus", null));
+                    showBought("Black 1-chip", "black", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Black 1-chip.");
+                    showNotEnough("Black 1-chip", 10);
             }
             
             // Red
             //#1
             if (x >= 852 && x <= 887 && y >= 424 && y <= 477)
             {
-                if (game.getCurrentPlayer().getCoins() >= 6)
+                if(!mayBuy("Red 1-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 6)
                 {
                     game.getCurrentPlayer().spendCoins(6);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 1-chip", "red", 1, 6, 1, "Move based on value", null));
+                    showBought("Red 1-chip", "red", 6);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Red 1-chip.");
+                    showNotEnough("Red 1-chip", 6);
             }  
             //#2
             else if (x >= 892 && x <= 930 && y >= 421 && y <= 475)
             {
-                if (game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Red 2-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 2-chip", "red", 2, 10, 1, "Move based on value", null));
+                    showBought("Red 2-chip", "red", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 2-chip.");
+                    showNotEnough("Red 2-chip", 10);
             }
             //#3
             else if (x >= 938 && x <= 973 && y >= 422 && y <= 478)
             {
-                if (game.getCurrentPlayer().getCoins() >= 16)
+                if(!mayBuy("Red 4-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 16)
                 {
                     game.getCurrentPlayer().spendCoins(16);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 4-chip", "red", 4, 16, 1, "Move based on value", null));
+                    showBought("Red 4-chip", "red", 16);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 4-chip.");
+                    showNotEnough("Red 4-chip", 16);
             }
             
             // Yellow
             //#1
             if (rNum >= 2 && x >= 1180 && x <= 1217 && y >= 422 && y <= 478)
             {
-                if (game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Yellow 1-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 1-chip", "yellow", 1, 8, 1, "White chip removal", null));
+                    showBought("Yellow 1-chip", "yellow", 8);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Yellow 1-chip.");
+                    showNotEnough("Yellow 1-chip", 8);
             }  
             //#2
             else if (rNum >= 2 && x >= 1223 && x <= 1263 && y >= 417 && y <= 476)
             {
-                if (game.getCurrentPlayer().getCoins() >= 12)
+                if(!mayBuy("Yellow 2-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 12)
                 {
                     game.getCurrentPlayer().spendCoins(12);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 2-chip", "yellow", 2, 12, 1, "White chip removal", null));
+                    showBought("Yellow 2-chip", "yellow", 12);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 2-chip.");
+                    showNotEnough("Yellow 2-chip", 12);
             }
             //#3
             else if (rNum >= 2 && x >= 1265 && x <= 1311 && y >= 418 && y <= 475)
             {
-                if (game.getCurrentPlayer().getCoins() >= 18)
+                if(!mayBuy("Yellow 4-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                 {
                     game.getCurrentPlayer().spendCoins(18);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 4-chip", "yellow", 4, 18, 1, "White chip removal", null));
+                    showBought("Yellow 4-chip", "yellow", 18);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 4-chip.");
+                    showNotEnough("Yellow 4-chip", 18);
             }
             
             // Blue
             //#1
             if (x >= 814 && x <= 884 && y >= 646 && y <= 702)
             {
-                if (game.getCurrentPlayer().getCoins() >= 5)
+                if(!mayBuy("Blue 1-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 5)
                 {
                     game.getCurrentPlayer().spendCoins(5);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "Draw from bag", null));
+                    showBought("Blue 1-chip", "blue", 5);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 1-chip.");
+                    showNotEnough("Blue 1-chip", 5);
             }  
             //#2
             else if (x >= 890 && x <= 930 && y >= 645 && y <= 700)
             {
-                if (game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Blue 2-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "Draw 2 chips", null));
+                    showBought("Blue 2-chip", "blue", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 2-chip.");
+                    showNotEnough("Blue 2-chip", 10);
             }
             //#3
             else if (x >= 937 && x <= 975 && y >= 643 && y <= 701)
             {
-                if (game.getCurrentPlayer().getCoins() >= 19)
+                if(!mayBuy("Blue 4-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 19)
                 {
                     game.getCurrentPlayer().spendCoins(19);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 4-chip", "blue", 4, 19, 1, "Draw 4 chips", null));
+                    showBought("Blue 4-chip", "blue", 19);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 4-chip.");
+                    showNotEnough("Blue 4-chip", 19);
             }
             
             // Pink
             if (rNum == 3 && x >= 1237 && x <= 1280 && y >= 646 && y <= 702)
             {
-                if (game.getCurrentPlayer().getCoins() >= 9)
+                if(!mayBuy("Purple 1-chip", "purple"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 9)
                 {
                     game.getCurrentPlayer().spendCoins(9);
                     game.getCurrentPlayer().addToBag(new Ingredient("Purple 1-chip", "purple", 1, 9, 1, "1 VP if 1 chip", null));
+                    showBought("Purple 1-chip", "purple", 9);
                 }
                 else
-                    System.out.println("Not enough coins to buy Purple 1-chip.");
+                    showNotEnough("Purple 1-chip", 9);
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
+            if (game.getCurrentPlayer().isFlaskFilled() && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
+            {
+                showRubyMessage("The flask is already full.", true);
+            }
             if (game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if (game.getCurrentPlayer().getRubies() >= 2)
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().fillFlask();
+                    showRubyMessage(game.getCurrentPlayer().getName() + " refilled the flask (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to refill flask.");
+                    showRubyMessage("Not enough rubies to refill the flask: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             
@@ -1181,10 +1412,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().moveDrop(1);
+                    showRubyMessage(game.getCurrentPlayer().getName() + " moved their drop forward one space (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to move drop forward.");
+                    showRubyMessage("Not enough rubies to move the drop forward: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             
@@ -1203,177 +1435,238 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             //#1
             if(x >= 874 && x <= 901 && y >= 183 && y <= 231)
             {
-                if(game.getCurrentPlayer().getCoins() >= 4)
+                if(!mayBuy("Green 1-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 4)
                 {
                     game.getCurrentPlayer().spendCoins(4);
-                    game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 4, 1, "Ruby bonus", null));    
+                    game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 4, 1, "Ruby bonus", null));
+                    showBought("Green 1-chip", "green", 4);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 1-chip.");
+                    showNotEnough("Green 1-chip", 4);
             }
             //#2
             else if(x >= 910 && x <= 943 && y >= 180 && y <= 230)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Green 2-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
-                    game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 8, 1, "Ruby bonus", null));    
+                    game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 8, 1, "Ruby bonus", null));
+                    showBought("Green 2-chip", "green", 8);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 2-chip.");
+                    showNotEnough("Green 2-chip", 8);
             }
             //#3
             else if(x >= 953 && x <= 986 && y >= 179 && y <= 237)
             {
-                if(game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Green 4-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 4-chip", "green", 4, 14, 1, "Ruby bonus", null));
+                    showBought("Green 4-chip", "green", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 4-chip.");
+                    showNotEnough("Green 4-chip", 14);
             }
             
             // Black
             if(x >= 1227 && x <= 1268 && y >= 180 && y <= 236)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Black 1-chip", "black"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Black 1-chip", "black", 1, 10, 1, "Ruby bonus", null));
+                    showBought("Black 1-chip", "black", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Black 1-chip.");
+                    showNotEnough("Black 1-chip", 10);
             }
             
             // Red
             //#1
             if(x >= 852 && x <= 886 && y >= 423 && y <= 478)
             {
-                if(game.getCurrentPlayer().getCoins() >= 6)
+                if(!mayBuy("Red 1-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 6)
                 {
                     game.getCurrentPlayer().spendCoins(6);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 1-chip", "red", 1, 6, 1, "Move based on value", null));
+                    showBought("Red 1-chip", "red", 6);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Red 1-chip.");
+                    showNotEnough("Red 1-chip", 6);
             }  
             //#2
             else if(x >= 895 && x <= 931 && y >= 420 && y <= 472)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Red 2-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 2-chip", "red", 2, 10, 1, "Move based on value", null));
+                    showBought("Red 2-chip", "red", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 2-chip.");
+                    showNotEnough("Red 2-chip", 10);
             }
             //#3
             else if(x >= 939 && x <= 973 && y >= 422 && y <= 479)
             {
-                if(game.getCurrentPlayer().getCoins() >= 16)
+                if(!mayBuy("Red 4-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 16)
                 {
                     game.getCurrentPlayer().spendCoins(16);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 4-chip", "red", 4, 16, 1, "Move based on value", null));
+                    showBought("Red 4-chip", "red", 16);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 4-chip.");
+                    showNotEnough("Red 4-chip", 16);
             }
             
             // Yellow
             //#1
             if(rNum >= 2 && x >= 1180 && x <= 1218 && y >= 420 && y <= 478)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Yellow 1-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 1-chip", "yellow", 1, 8, 1, "White chip removal", null));
+                    showBought("Yellow 1-chip", "yellow", 8);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Yellow 1-chip.");
+                    showNotEnough("Yellow 1-chip", 8);
             }  
             //#2
             else if(rNum >= 2 && x >= 1223 && x <= 1264 && y >= 418 && y <= 476)
             {
-                if(game.getCurrentPlayer().getCoins() >= 12)
+                if(!mayBuy("Yellow 2-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 12)
                 {
                     game.getCurrentPlayer().spendCoins(12);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 2-chip", "yellow", 2, 12, 1, "White chip removal", null));
+                    showBought("Yellow 2-chip", "yellow", 12);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 2-chip.");
+                    showNotEnough("Yellow 2-chip", 12);
             }
             //#3
             else if(rNum >= 2 && x >= 1272 && x <= 1312 && y >= 419 && y <= 478)
             {
-                if(game.getCurrentPlayer().getCoins() >= 18)
+                if(!mayBuy("Yellow 4-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                 {
                     game.getCurrentPlayer().spendCoins(18);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 4-chip", "yellow", 4, 18, 1, "White chip removal", null));
+                    showBought("Yellow 4-chip", "yellow", 18);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 4-chip.");
+                    showNotEnough("Yellow 4-chip", 18);
             }
             
             // Blue
             //#1
             if(x >= 814 && x <= 885 && y >= 645 && y <= 703)
             {
-                if(game.getCurrentPlayer().getCoins() >= 5)
+                if(!mayBuy("Blue 1-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 5)
                 {
                     game.getCurrentPlayer().spendCoins(5);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "Draw from bag", null));
+                    showBought("Blue 1-chip", "blue", 5);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 1-chip.");
+                    showNotEnough("Blue 1-chip", 5);
             }  
             //#2
             else if(x >= 890 && x <= 931 && y >= 643 && y <= 700)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Blue 2-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "Draw 2 chips", null));
+                    showBought("Blue 2-chip", "blue", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 2-chip.");
+                    showNotEnough("Blue 2-chip", 10);
             }
             //#3
             else if(x >= 937 && x <= 975 && y >= 643 && y <= 702)
             {
-                if(game.getCurrentPlayer().getCoins() >= 19)
+                if(!mayBuy("Blue 4-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 19)
                 {
                     game.getCurrentPlayer().spendCoins(19);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 4-chip", "blue", 4, 19, 1, "Draw 4 chips", null));
+                    showBought("Blue 4-chip", "blue", 19);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 4-chip.");
+                    showNotEnough("Blue 4-chip", 19);
             }
             
             // Pink
             if(rNum == 3 && x >= 1238 && x <= 1281 && y >= 645 && y <= 703)
             {
-                if(game.getCurrentPlayer().getCoins() >= 9)
+                if(!mayBuy("Purple 1-chip", "purple"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 9)
                 {
                     game.getCurrentPlayer().spendCoins(9);
                     game.getCurrentPlayer().addToBag(new Ingredient("Purple 1-chip", "purple", 1, 9, 1, "1 VP if 1 chip", null));
+                    showBought("Purple 1-chip", "purple", 9);
                 }
                 else
-                    System.out.println("Not enough coins to buy Purple 1-chip.");
+                    showNotEnough("Purple 1-chip", 9);
             }
             
             // Flask / Ruby actions
+            if (game.getCurrentPlayer().isFlaskFilled() && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
+            {
+                showRubyMessage("The flask is already full.", true);
+            }
             if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().fillFlask();
+                    showRubyMessage(game.getCurrentPlayer().getName() + " refilled the flask (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to refill flask.");
+                    showRubyMessage("Not enough rubies to refill the flask: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
@@ -1382,10 +1675,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().moveDrop(1);
+                    showRubyMessage(game.getCurrentPlayer().getName() + " moved their drop forward one space (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to move drop forward.");
+                    showRubyMessage("Not enough rubies to move the drop forward: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             
@@ -1404,177 +1698,238 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             //#1
             if(x >= 868 && x <= 896 && y >= 177 && y <= 228)
             {
-                if(game.getCurrentPlayer().getCoins() >= 6)
+                if(!mayBuy("Green 1-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 6)
                 {
                     game.getCurrentPlayer().spendCoins(6);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 6, 1, "Get chip bonus", null));
+                    showBought("Green 1-chip", "green", 6);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 1-chip.");
+                    showNotEnough("Green 1-chip", 6);
             }
             //#2
             else if(x >= 906 && x <= 939 && y >= 173 && y <= 226)
             {
-                if(game.getCurrentPlayer().getCoins() >= 11)
+                if(!mayBuy("Green 2-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 11)
                 {
                     game.getCurrentPlayer().spendCoins(11);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 11, 1, "Get chip bonus", null));
+                    showBought("Green 2-chip", "green", 11);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 2-chip.");
+                    showNotEnough("Green 2-chip", 11);
             }
             //#3
             else if(x >= 948 && x <= 982 && y >= 175 && y <= 228)
             {
-                if(game.getCurrentPlayer().getCoins() >= 18)
+                if(!mayBuy("Green 4-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                 {
                     game.getCurrentPlayer().spendCoins(18);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 4-chip", "green", 4, 18, 1, "Get chip bonus", null));
+                    showBought("Green 4-chip", "green", 18);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 4-chip.");
+                    showNotEnough("Green 4-chip", 18);
             }
             
             // Black
             if(x >= 1232 && x <= 1269 && y >= 170 && y <= 220)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Black 1-chip", "black"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Black 1-chip", "black", 1, 10, 1, "Ruby bonus", null));
+                    showBought("Black 1-chip", "black", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Black 1-chip.");
+                    showNotEnough("Black 1-chip", 10);
             }
             
             // Red
             //#1
             if(x >= 850 && x <= 885 && y >= 422 && y <= 475)
             {
-                if(game.getCurrentPlayer().getCoins() >= 4)
+                if(!mayBuy("Red 1-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 4)
                 {
                     game.getCurrentPlayer().spendCoins(4);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 1-chip", "red", 1, 4, 1, "Special placement", null));
+                    showBought("Red 1-chip", "red", 4);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Red 1-chip.");
+                    showNotEnough("Red 1-chip", 4);
             }  
             //#2
             else if(x >= 892 && x <= 929 && y >= 417 && y <= 472)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Red 2-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 2-chip", "red", 2, 8, 1, "Special placement", null));
+                    showBought("Red 2-chip", "red", 8);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 2-chip.");
+                    showNotEnough("Red 2-chip", 8);
             }
             //#3
             else if(x >= 936 && x <= 970 && y >= 423 && y <= 474)
             {
-                if(game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Red 4-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 4-chip", "red", 4, 14, 1, "Special placement", null));
+                    showBought("Red 4-chip", "red", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 4-chip.");
+                    showNotEnough("Red 4-chip", 14);
             }
             
             // Yellow
             //#1
             if(rNum >= 2 && x >= 1179 && x <= 1217 && y >= 415 && y <= 478)
             {
-                if(game.getCurrentPlayer().getCoins() >= 9)
+                if(!mayBuy("Yellow 1-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 9)
                 {
                     game.getCurrentPlayer().spendCoins(9);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 1-chip", "yellow", 1, 9, 1, "Double movement", null));
+                    showBought("Yellow 1-chip", "yellow", 9);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Yellow 1-chip.");
+                    showNotEnough("Yellow 1-chip", 9);
             }  
             //#2
             else if(rNum >= 2 && x >= 1223 && x <= 1264 && y >= 409 && y <= 466)
             {
-                if(game.getCurrentPlayer().getCoins() >= 13)
+                if(!mayBuy("Yellow 2-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 13)
                 {
                     game.getCurrentPlayer().spendCoins(13);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 2-chip", "yellow", 2, 13, 1, "Double movement", null));
+                    showBought("Yellow 2-chip", "yellow", 13);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 2-chip.");
+                    showNotEnough("Yellow 2-chip", 13);
             }
             //#3
             else if(rNum >= 2 && x >= 1272 && x <= 1313 && y >= 410 && y <= 468)
             {
-                if(game.getCurrentPlayer().getCoins() >= 19)
+                if(!mayBuy("Yellow 4-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 19)
                 {
                     game.getCurrentPlayer().spendCoins(19);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 4-chip", "yellow", 4, 19, 1, "Double movement", null));
+                    showBought("Yellow 4-chip", "yellow", 19);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 4-chip.");
+                    showNotEnough("Yellow 4-chip", 19);
             }
             
             // Blue
             //#1
             if(x >= 844 && x <= 880 && y >= 640 && y <= 697)
             {
-                if(game.getCurrentPlayer().getCoins() >= 5)
+                if(!mayBuy("Blue 1-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 5)
                 {
                     game.getCurrentPlayer().spendCoins(5);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "Extended bomb protection", null));
+                    showBought("Blue 1-chip", "blue", 5);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 1-chip.");
+                    showNotEnough("Blue 1-chip", 5);
             }  
             //#2
             else if(x >= 887 && x <= 926 && y >= 637 && y <= 693)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Blue 2-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "Extended bomb protection", null));
+                    showBought("Blue 2-chip", "blue", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 2-chip.");
+                    showNotEnough("Blue 2-chip", 10);
             }
             //#3
             else if(x >= 934 && x <= 971 && y >= 637 && y <= 696)
             {
-                if(game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Blue 4-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 4-chip", "blue", 4, 14, 1, "Extended bomb protection", null));
+                    showBought("Blue 4-chip", "blue", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 4-chip.");
+                    showNotEnough("Blue 4-chip", 14);
             }
             
             // Pink
             if(rNum == 3 && x >= 1235 && x <= 1275 && y >= 644 && y <= 700)
             {
-                if(game.getCurrentPlayer().getCoins() >= 12)
+                if(!mayBuy("Purple 1-chip", "purple"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 12)
                 {
                     game.getCurrentPlayer().spendCoins(12);
                     game.getCurrentPlayer().addToBag(new Ingredient("Purple 1-chip", "purple", 1, 12, 1, "Chip exchange", null));
+                    showBought("Purple 1-chip", "purple", 12);
                 }
                 else
-                    System.out.println("Not enough coins to buy Purple 1-chip.");
+                    showNotEnough("Purple 1-chip", 12);
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
+            if (game.getCurrentPlayer().isFlaskFilled() && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
+            {
+                showRubyMessage("The flask is already full.", true);
+            }
             if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().fillFlask();
+                    showRubyMessage(game.getCurrentPlayer().getName() + " refilled the flask (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to refill flask.");
+                    showRubyMessage("Not enough rubies to refill the flask: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
@@ -1583,10 +1938,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().moveDrop(1);
+                    showRubyMessage(game.getCurrentPlayer().getName() + " moved their drop forward one space (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to move drop forward.");
+                    showRubyMessage("Not enough rubies to move the drop forward: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             
@@ -1605,177 +1961,238 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             //#1
             if(x >= 866 && x <= 896 && y >= 177 && y <= 231)
             {
-                if(game.getCurrentPlayer().getCoins() >= 6)
+                if(!mayBuy("Green 1-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 6)
                 {
                     game.getCurrentPlayer().spendCoins(6);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 6, 1, "Get chip bonus", null));
+                    showBought("Green 1-chip", "green", 6);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 1-chip.");
+                    showNotEnough("Green 1-chip", 6);
             }
             //#2
             else if(x >= 906 && x <= 940 && y >= 174 && y <= 226)
             {
-                if(game.getCurrentPlayer().getCoins() >= 11)
+                if(!mayBuy("Green 2-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 11)
                 {
                     game.getCurrentPlayer().spendCoins(11);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 11, 1, "Get chip bonus", null));
+                    showBought("Green 2-chip", "green", 11);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 2-chip.");
+                    showNotEnough("Green 2-chip", 11);
             }
             //#3
             else if(x >= 948 && x <= 982 && y >= 175 && y <= 230)
             {
-                if(game.getCurrentPlayer().getCoins() >= 18)
+                if(!mayBuy("Green 4-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                 {
                     game.getCurrentPlayer().spendCoins(18);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 4-chip", "green", 4, 18, 1, "Get chip bonus", null));
+                    showBought("Green 4-chip", "green", 18);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 4-chip.");
+                    showNotEnough("Green 4-chip", 18);
             }
             
             // Black
             if(x >= 1227 && x <= 1268 && y >= 168 && y <= 225)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Black 1-chip", "black"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Black 1-chip", "black", 1, 10, 1, "Ruby bonus", null));
+                    showBought("Black 1-chip", "black", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Black 1-chip.");
+                    showNotEnough("Black 1-chip", 10);
             }
             
             // Red
             //#1
             if(x >= 850 && x <= 885 && y >= 422 && y <= 475)
             {
-                if(game.getCurrentPlayer().getCoins() >= 4)
+                if(!mayBuy("Red 1-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 4)
                 {
                     game.getCurrentPlayer().spendCoins(4);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 1-chip", "red", 1, 4, 1, "Special placement", null));
+                    showBought("Red 1-chip", "red", 4);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Red 1-chip.");
+                    showNotEnough("Red 1-chip", 4);
             }  
             //#2
             else if(x >= 892 && x <= 929 && y >= 417 && y <= 472)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Red 2-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 2-chip", "red", 2, 8, 1, "Special placement", null));
+                    showBought("Red 2-chip", "red", 8);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 2-chip.");
+                    showNotEnough("Red 2-chip", 8);
             }
             //#3
             else if(x >= 936 && x <= 974 && y >= 418 && y <= 474)
             {
-                if(game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Red 4-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 4-chip", "red", 4, 14, 1, "Special placement", null));
+                    showBought("Red 4-chip", "red", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 4-chip.");
+                    showNotEnough("Red 4-chip", 14);
             }
             
             // Yellow
             //#1
             if(rNum >= 2 && x >= 1178 && x <= 1217 && y >= 415 && y <= 471)
             {
-                if(game.getCurrentPlayer().getCoins() >= 9)
+                if(!mayBuy("Yellow 1-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 9)
                 {
                     game.getCurrentPlayer().spendCoins(9);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 1-chip", "yellow", 1, 9, 1, "Double movement", null));
+                    showBought("Yellow 1-chip", "yellow", 9);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Yellow 1-chip.");
+                    showNotEnough("Yellow 1-chip", 9);
             }  
             //#2
             else if(rNum >= 2 && x >= 1223 && x <= 1264 && y >= 412 && y <= 466)
             {
-                if(game.getCurrentPlayer().getCoins() >= 13)
+                if(!mayBuy("Yellow 2-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 13)
                 {
                     game.getCurrentPlayer().spendCoins(13);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 2-chip", "yellow", 2, 13, 1, "Double movement", null));
+                    showBought("Yellow 2-chip", "yellow", 13);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 2-chip.");
+                    showNotEnough("Yellow 2-chip", 13);
             }
             //#3
             else if(rNum >= 2 && x >= 1272 && x <= 1319 && y >= 410 && y <= 468)
             {
-                if(game.getCurrentPlayer().getCoins() >= 19)
+                if(!mayBuy("Yellow 4-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 19)
                 {
                     game.getCurrentPlayer().spendCoins(19);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 4-chip", "yellow", 4, 19, 1, "Double movement", null));
+                    showBought("Yellow 4-chip", "yellow", 19);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 4-chip.");
+                    showNotEnough("Yellow 4-chip", 19);
             }
             
             // Blue
             //#1
             if(x >= 844 && x <= 882 && y >= 640 && y <= 700)
             {
-                if(game.getCurrentPlayer().getCoins() >= 5)
+                if(!mayBuy("Blue 1-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 5)
                 {
                     game.getCurrentPlayer().spendCoins(5);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "Extended bomb protection", null));
+                    showBought("Blue 1-chip", "blue", 5);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 1-chip.");
+                    showNotEnough("Blue 1-chip", 5);
             }  
             //#2
             else if(x >= 887 && x <= 926 && y >= 637 && y <= 695)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Blue 2-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "Extended bomb protection", null));
+                    showBought("Blue 2-chip", "blue", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 2-chip.");
+                    showNotEnough("Blue 2-chip", 10);
             }
             //#3
             else if(x >= 934 && x <= 971 && y >= 637 && y <= 698)
             {
-                if(game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Blue 4-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 4-chip", "blue", 4, 14, 1, "Extended bomb protection", null));
+                    showBought("Blue 4-chip", "blue", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 4-chip.");
+                    showNotEnough("Blue 4-chip", 14);
             }
             
             // Pink
             if(rNum == 3 && x >= 1235 && x <= 1277 && y >= 644 && y <= 703)
             {
-                if(game.getCurrentPlayer().getCoins() >= 12)
+                if(!mayBuy("Purple 1-chip", "purple"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 12)
                 {
                     game.getCurrentPlayer().spendCoins(12);
                     game.getCurrentPlayer().addToBag(new Ingredient("Purple 1-chip", "purple", 1, 12, 1, "Chip exchange", null));
+                    showBought("Purple 1-chip", "purple", 12);
                 }
                 else
-                    System.out.println("Not enough coins to buy Purple 1-chip.");
+                    showNotEnough("Purple 1-chip", 12);
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
+            if (game.getCurrentPlayer().isFlaskFilled() && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
+            {
+                showRubyMessage("The flask is already full.", true);
+            }
             if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().fillFlask();
+                    showRubyMessage(game.getCurrentPlayer().getName() + " refilled the flask (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to refill flask.");
+                    showRubyMessage("Not enough rubies to refill the flask: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
@@ -1784,10 +2201,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().moveDrop(1);
+                    showRubyMessage(game.getCurrentPlayer().getName() + " moved their drop forward one space (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to move drop forward.");
+                    showRubyMessage("Not enough rubies to move the drop forward: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             
@@ -1805,171 +2223,232 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 //#1
                 if(x >= 1752/2 && x <= 1810/2 && y >= 348/2 && y <= 454/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 6)
+                    if(!mayBuy("Green 1-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 6)
                     {
                         game.getCurrentPlayer().spendCoins(6);
                         game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 6, 1, "White chip check", null));
+                    showBought("Green 1-chip", "green", 6);
                     }
                     else
-                        System.out.println("Not enough coins to buy Green 1-chip.");
+                        showNotEnough("Green 1-chip", 6);
                 }
                 //#2
                 else if(x >= 1835/2 && x <= 1896/2 && y >= 341/2 && y <= 445/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 11)
+                    if(!mayBuy("Green 2-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 11)
                     {
                         game.getCurrentPlayer().spendCoins(11);
                         game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 11, 1, "White chip check", null));
+                    showBought("Green 2-chip", "green", 11);
                     }
                     else
-                        System.out.println("Not enough coins to buy Green 2-chip.");
+                        showNotEnough("Green 2-chip", 11);
                 }
                 //#3
                 else if(x >= 1919/2 && x <= 1987/2 && y >= 346/2 && y <= 457/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 18)
+                    if(!mayBuy("Green 4-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                     {
                         game.getCurrentPlayer().spendCoins(18);
                         game.getCurrentPlayer().addToBag(new Ingredient("Green 4-chip", "green", 4, 18, 1, "White chip check", null));
+                    showBought("Green 4-chip", "green", 18);
                     }
                     else
-                        System.out.println("Not enough coins to buy Green 4-chip.");
+                        showNotEnough("Green 4-chip", 18);
                 }
                 //Black
                 if(x >= 2459/2 && x <= 2535/2 && y >= 336/2 && y <= 440/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 10)
+                    if(!mayBuy("Black 1-chip", "black"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                     {
                         game.getCurrentPlayer().spendCoins(10);
                         game.getCurrentPlayer().addToBag(new Ingredient("Black 1-chip", "black", 1, 10, 1, "Ruby bonus", null));
+                    showBought("Black 1-chip", "black", 10);
                     }
                     else
-                        System.out.println("Not enough coins to buy Black 1-chip.");
+                        showNotEnough("Black 1-chip", 10);
                 }
                 //Red
                 //#1
                 if(x >= 1705/2 && x <= 1770/2 && y >= 839/2 && y <= 931/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 5)
+                    if(!mayBuy("Red 1-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 5)
                     {
                         game.getCurrentPlayer().spendCoins(5);
                         game.getCurrentPlayer().addToBag(new Ingredient("Red 1-chip", "red", 1, 5, 1, "White chip value addition", null));
+                    showBought("Red 1-chip", "red", 5);
                     } 
                     else
-                        System.out.println("Not enough coins to buy Red 1-chip.");
+                        showNotEnough("Red 1-chip", 5);
                 }  
                 //#2
                 else if(x >= 1784/2 && x <= 1858/2 && y >= 821/2 && y <= 930/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 9)
+                    if(!mayBuy("Red 2-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 9)
                     {
                         game.getCurrentPlayer().spendCoins(9);
                         game.getCurrentPlayer().addToBag(new Ingredient("Red 2-chip", "red", 2, 9, 1, "White chip value addition", null));
+                    showBought("Red 2-chip", "red", 9);
                     }
                     else
-                        System.out.println("Not enough coins to buy Red 2-chip.");
+                        showNotEnough("Red 2-chip", 9);
                 }
                 //#3
                 else if(x >= 1873/2 && x <= 1941/2 && y >= 826/2 && y <= 926/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 15)
+                    if(!mayBuy("Red 4-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 15)
                     {
                         game.getCurrentPlayer().spendCoins(15);
                         game.getCurrentPlayer().addToBag(new Ingredient("Red 4-chip", "red", 4, 15, 1, "White chip value addition", null));
+                    showBought("Red 4-chip", "red", 15);
                     }
                     else
-                        System.out.println("Not enough coins to buy Red 4-chip.");
+                        showNotEnough("Red 4-chip", 15);
                 }
                 //Yellow
                 //#1
                 if(rNum >=2 && x >= 2373/2 && x <= 2451/2 && y >= 830/2 && y <= 942/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 8)
+                    if(!mayBuy("Yellow 1-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                     {
                         game.getCurrentPlayer().spendCoins(8);
                         game.getCurrentPlayer().addToBag(new Ingredient("Yellow 1-chip", "yellow", 1, 8, 1, "Progressive movement", null));
+                    showBought("Yellow 1-chip", "yellow", 8);
                     } 
                     else
-                        System.out.println("Not enough coins to buy Yellow 1-chip.");
+                        showNotEnough("Yellow 1-chip", 8);
                 }  
                 //#2
                 else if(rNum >=2 && x >= 2462/2 && x <= 2543/2 && y >= 821/2 && y <= 933/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 12)
+                    if(!mayBuy("Yellow 2-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 12)
                     {
                         game.getCurrentPlayer().spendCoins(12);
                         game.getCurrentPlayer().addToBag(new Ingredient("Yellow 2-chip", "yellow", 2, 12, 1, "Progressive movement", null));
+                    showBought("Yellow 2-chip", "yellow", 12);
                     }
                     else
-                        System.out.println("Not enough coins to buy Yellow 2-chip.");
+                        showNotEnough("Yellow 2-chip", 12);
                 }
                 //#3
                 else if(rNum >=2 && x >= 2557/2 && x <= 2637/2 && y >= 816/2 && y <= 932/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 18)
+                    if(!mayBuy("Yellow 4-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                     {
                         game.getCurrentPlayer().spendCoins(18);
                         game.getCurrentPlayer().addToBag(new Ingredient("Yellow 4-chip", "yellow", 4, 18, 1, "Progressive movement", null));
+                    showBought("Yellow 4-chip", "yellow", 18);
                     }
                     else
-                        System.out.println("Not enough coins to buy Yellow 4-chip.");
+                        showNotEnough("Yellow 4-chip", 18);
                 }
                 //Blue
                 //#1
                 if(x >= 1685/2 && x <= 1761/2 && y >= 1294/2 && y <= 1414/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 4)
+                    if(!mayBuy("Blue 1-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 4)
                     {
                         game.getCurrentPlayer().spendCoins(4);
                         game.getCurrentPlayer().addToBag(new Ingredient("Blue 1-chip", "blue", 1, 4, 1, "Ruby on ruby space", null));
+                    showBought("Blue 1-chip", "blue", 4);
                     }
                     else
-                        System.out.println("Not enough coins to buy Blue 1-chip.");
+                        showNotEnough("Blue 1-chip", 4);
                 }  
                 //#2
                 else if(x >= 1775/2 && x <= 1853/2 && y >= 1285/2 && y <= 1404/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 8)
+                    if(!mayBuy("Blue 2-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                     {
                         game.getCurrentPlayer().spendCoins(8);
                         game.getCurrentPlayer().addToBag(new Ingredient("Blue 2-chip", "blue", 2, 8, 1, "Ruby on ruby space", null));
+                    showBought("Blue 2-chip", "blue", 8);
                     }
                     else
-                        System.out.println("Not enough coins to buy Blue 2-chip.");
+                        showNotEnough("Blue 2-chip", 8);
                 }
                 //#3
                 else if(x >= 1868/2 && x <= 1949/2 && y >= 1286/2 && y <= 1410/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 14)
+                    if(!mayBuy("Blue 4-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                     {
                         game.getCurrentPlayer().spendCoins(14);
                         game.getCurrentPlayer().addToBag(new Ingredient("Blue 4-chip", "blue", 4, 14, 1, "Ruby on ruby space", null));
+                    showBought("Blue 4-chip", "blue", 14);
                     }
                     else
-                        System.out.println("Not enough coins to buy Blue 4-chip.");
+                        showNotEnough("Blue 4-chip", 14);
                 }
                 //Pink
                 //#1
                 if(rNum == 3 && x >= 2471/2 && x <= 2550/2 && y >= 1278/2 && y <= 1394/2)
                 {
-                    if(game.getCurrentPlayer().getCoins() >= 10)
+                    if(!mayBuy("Purple 1-chip", "purple"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                     {
                         game.getCurrentPlayer().spendCoins(10);
                         game.getCurrentPlayer().addToBag(new Ingredient("Purple 1-chip", "purple", 1, 10, 1, "Position-based VP", null));
+                    showBought("Purple 1-chip", "purple", 10);
                     }
                     else
-                        System.out.println("Not enough coins to buy Purple 1-chip.");
+                        showNotEnough("Purple 1-chip", 10);
                 }
+            if (game.getCurrentPlayer().isFlaskFilled() && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
+            {
+                showRubyMessage("The flask is already full.", true);
+            }
             if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().fillFlask();
+                    showRubyMessage(game.getCurrentPlayer().getName() + " refilled the flask (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to refill flask.");
+                    showRubyMessage("Not enough rubies to refill the flask: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
@@ -1978,10 +2457,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().moveDrop(1);
+                    showRubyMessage(game.getCurrentPlayer().getName() + " moved their drop forward one space (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to move drop forward.");
+                    showRubyMessage("Not enough rubies to move the drop forward: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             // Next / Finish button: the next human buys, or (after the last one) the round is over
@@ -2008,177 +2488,238 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             //#1
             if(x >= 876 && x <= 908 && y >= 176 && y <= 227)
             {
-                if(game.getCurrentPlayer().getCoins() >= 6)
+                if(!mayBuy("Green 1-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 6)
                 {
                     game.getCurrentPlayer().spendCoins(6);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 6, 1, "White chip check", null));
+                    showBought("Green 1-chip", "green", 6);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 1-chip.");
+                    showNotEnough("Green 1-chip", 6);
             }
             //#2
             else if(x >= 916 && x <= 951 && y >= 175 && y <= 229)
             {
-                if(game.getCurrentPlayer().getCoins() >= 11)
+                if(!mayBuy("Green 2-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 11)
                 {
                     game.getCurrentPlayer().spendCoins(11);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 11, 1, "White chip check", null));
+                    showBought("Green 2-chip", "green", 11);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 2-chip.");
+                    showNotEnough("Green 2-chip", 11);
             }
             //#3
             else if(x >= 959 && x <= 993 && y >= 175 && y <= 228)
             {
-                if(game.getCurrentPlayer().getCoins() >= 18)
+                if(!mayBuy("Green 4-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                 {
                     game.getCurrentPlayer().spendCoins(18);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 4-chip", "green", 4, 18, 1, "White chip check", null));
+                    showBought("Green 4-chip", "green", 18);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 4-chip.");
+                    showNotEnough("Green 4-chip", 18);
             }
             
             // Black
             if(x >= 1225 && x <= 1267 && y >= 168 && y <= 228)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Black 1-chip", "black"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Black 1-chip", "black", 1, 10, 1, "Ruby bonus", null));
+                    showBought("Black 1-chip", "black", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Black 1-chip.");
+                    showNotEnough("Black 1-chip", 10);
             }
             
             // Red
             //#1
             if(x >= 852 && x <= 886 && y >= 418 && y <= 468)
             {
-                if(game.getCurrentPlayer().getCoins() >= 5)
+                if(!mayBuy("Red 1-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 5)
                 {
                     game.getCurrentPlayer().spendCoins(5);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 1-chip", "red", 1, 5, 1, "White chip value addition", null));
+                    showBought("Red 1-chip", "red", 5);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Red 1-chip.");
+                    showNotEnough("Red 1-chip", 5);
             }  
             //#2
             else if(x >= 892 && x <= 929 && y >= 415 && y <= 466)
             {
-                if(game.getCurrentPlayer().getCoins() >= 9)
+                if(!mayBuy("Red 2-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 9)
                 {
                     game.getCurrentPlayer().spendCoins(9);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 2-chip", "red", 2, 9, 1, "White chip value addition", null));
+                    showBought("Red 2-chip", "red", 9);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 2-chip.");
+                    showNotEnough("Red 2-chip", 9);
             }
             //#3
             else if(x >= 936 && x <= 973 && y >= 415 && y <= 468)
             {
-                if(game.getCurrentPlayer().getCoins() >= 15)
+                if(!mayBuy("Red 4-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 15)
                 {
                     game.getCurrentPlayer().spendCoins(15);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 4-chip", "red", 4, 15, 1, "White chip value addition", null));
+                    showBought("Red 4-chip", "red", 15);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 4-chip.");
+                    showNotEnough("Red 4-chip", 15);
             }
             
             // Yellow
             //#1
             if(x >= 1186 && x <= 1225 && y >= 417 && y <= 473)
             {
-                if(rNum >= 2 && game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Yellow 1-chip", "yellow"))
+                {
+                }
+                else if(rNum >= 2 && game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 1-chip", "yellow", 1, 8, 1, "Progressive movement", null));
+                    showBought("Yellow 1-chip", "yellow", 8);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Yellow 1-chip.");
+                    showNotEnough("Yellow 1-chip", 8);
             }  
             //#2
             else if(rNum >= 2 && x >= 1228 && x <= 1271 && y >= 412 && y <= 469)
             {
-                if(game.getCurrentPlayer().getCoins() >= 12)
+                if(!mayBuy("Yellow 2-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 12)
                 {
                     game.getCurrentPlayer().spendCoins(12);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 2-chip", "yellow", 2, 12, 1, "Progressive movement", null));
+                    showBought("Yellow 2-chip", "yellow", 12);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 2-chip.");
+                    showNotEnough("Yellow 2-chip", 12);
             }
             //#3
             else if(rNum >= 2 && x >= 1278 && x <= 1318 && y >= 413 && y <= 471)
             {
-                if(game.getCurrentPlayer().getCoins() >= 18)
+                if(!mayBuy("Yellow 4-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                 {
                     game.getCurrentPlayer().spendCoins(18);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 4-chip", "yellow", 4, 18, 1, "Progressive movement", null));
+                    showBought("Yellow 4-chip", "yellow", 18);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 4-chip.");
+                    showNotEnough("Yellow 4-chip", 18);
             }
             
             // Blue
             //#1
             if(x >= 841 && x <= 880 && y >= 650 && y <= 707)
             {
-                if(game.getCurrentPlayer().getCoins() >= 4)
+                if(!mayBuy("Blue 1-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 4)
                 {
                     game.getCurrentPlayer().spendCoins(4);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 1-chip", "blue", 1, 4, 1, "Ruby on ruby space", null));
+                    showBought("Blue 1-chip", "blue", 4);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 1-chip.");
+                    showNotEnough("Blue 1-chip", 4);
             }  
             //#2
             else if(x >= 887 && x <= 926 && y >= 644 && y <= 705)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Blue 2-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 2-chip", "blue", 2, 8, 1, "Ruby on ruby space", null));
+                    showBought("Blue 2-chip", "blue", 8);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 2-chip.");
+                    showNotEnough("Blue 2-chip", 8);
             }
             //#3
             else if(x >= 934 && x <= 974 && y >= 646 && y <= 709)
             {
-                if(game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Blue 4-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 4-chip", "blue", 4, 14, 1, "Ruby on ruby space", null));
+                    showBought("Blue 4-chip", "blue", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 4-chip.");
+                    showNotEnough("Blue 4-chip", 14);
             }
             
             // Pink
             if(rNum == 3 && x >= 1235 && x <= 1275 && y >= 642 && y <= 699)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Purple 1-chip", "purple"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Purple 1-chip", "purple", 1, 10, 1, "Position-based VP", null));
+                    showBought("Purple 1-chip", "purple", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Purple 1-chip.");
+                    showNotEnough("Purple 1-chip", 10);
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
+            if (game.getCurrentPlayer().isFlaskFilled() && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
+            {
+                showRubyMessage("The flask is already full.", true);
+            }
             if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().fillFlask();
+                    showRubyMessage(game.getCurrentPlayer().getName() + " refilled the flask (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to refill flask.");
+                    showRubyMessage("Not enough rubies to refill the flask: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
@@ -2187,10 +2728,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().moveDrop(1);
+                    showRubyMessage(game.getCurrentPlayer().getName() + " moved their drop forward one space (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to move drop forward.");
+                    showRubyMessage("Not enough rubies to move the drop forward: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             
@@ -2209,177 +2751,238 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             //#1
             if(x >= 868 && x <= 900 && y >= 187 && y <= 236)
             {
-                if(game.getCurrentPlayer().getCoins() >= 4)
+                if(!mayBuy("Green 1-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 4)
                 {
                     game.getCurrentPlayer().spendCoins(4);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 4, 1, "Ruby for movement", null));
+                    showBought("Green 1-chip", "green", 4);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 1-chip.");
+                    showNotEnough("Green 1-chip", 4);
             }
             //#2
             else if(x >= 907 && x <= 943 && y >= 181 && y <= 232)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Green 2-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 8, 1, "Ruby for movement", null));
+                    showBought("Green 2-chip", "green", 8);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 2-chip.");
+                    showNotEnough("Green 2-chip", 8);
             }
             //#3
             else if(x >= 950 && x <= 985 && y >= 184 && y <= 236)
             {
-                if(game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Green 4-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 4-chip", "green", 4, 14, 1, "Ruby for movement", null));
+                    showBought("Green 4-chip", "green", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 4-chip.");
+                    showNotEnough("Green 4-chip", 14);
             }
             
             // Black
             if(x >= 1223 && x <= 1265 && y >= 170 && y <= 225)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Black 1-chip", "black"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Black 1-chip", "black", 1, 10, 1, "Ruby bonus", null));
+                    showBought("Black 1-chip", "black", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Black 1-chip.");
+                    showNotEnough("Black 1-chip", 10);
             }
             
             // Red
             //#1
             if(x >= 850 && x <= 885 && y >= 417 && y <= 468)
             {
-                if(game.getCurrentPlayer().getCoins() >= 7)
+                if(!mayBuy("Red 1-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 7)
                 {
                     game.getCurrentPlayer().spendCoins(7);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 1-chip", "red", 1, 7, 1, "White chip movement", null));
+                    showBought("Red 1-chip", "red", 7);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Red 1-chip.");
+                    showNotEnough("Red 1-chip", 7);
             }  
             //#2
             else if(x >= 892 && x <= 926 && y >= 413 && y <= 465)
             {
-                if(game.getCurrentPlayer().getCoins() >= 11)
+                if(!mayBuy("Red 2-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 11)
                 {
                     game.getCurrentPlayer().spendCoins(11);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 2-chip", "red", 2, 11, 1, "White chip movement", null));
+                    showBought("Red 2-chip", "red", 11);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 2-chip.");
+                    showNotEnough("Red 2-chip", 11);
             }
             //#3
             else if(x >= 936 && x <= 973 && y >= 413 && y <= 468)
             {
-                if(game.getCurrentPlayer().getCoins() >= 17)
+                if(!mayBuy("Red 4-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 17)
                 {
                     game.getCurrentPlayer().spendCoins(17);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 4-chip", "red", 4, 17, 1, "White chip movement", null));
+                    showBought("Red 4-chip", "red", 17);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 4-chip.");
+                    showNotEnough("Red 4-chip", 17);
             }
             
             // Yellow (Note: fixed swapped x values from your original source code)
             //#1
             if(rNum >= 2 && x >= 1223 && x <= 1237 && y >= 420 && y <= 474)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Yellow 1-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 1-chip", "yellow", 1, 8, 1, "1 extra space", null));
+                    showBought("Yellow 1-chip", "yellow", 8);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Yellow 1-chip.");
+                    showNotEnough("Yellow 1-chip", 8);
             }  
             //#2
             else if(rNum >= 2 && x >= 1230 && x <= 1267 && y >= 416 && y <= 470)
             {
-                if(game.getCurrentPlayer().getCoins() >= 12)
+                if(!mayBuy("Yellow 2-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 12)
                 {
                     game.getCurrentPlayer().spendCoins(12);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 2-chip", "yellow", 2, 12, 1, "2 extra spaces", null));
+                    showBought("Yellow 2-chip", "yellow", 12);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 2-chip.");
+                    showNotEnough("Yellow 2-chip", 12);
             }
             //#3
             else if(rNum >= 2 && x >= 1275 && x <= 1315 && y >= 415 && y <= 472)
             {
-                if(game.getCurrentPlayer().getCoins() >= 18)
+                if(!mayBuy("Yellow 4-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                 {
                     game.getCurrentPlayer().spendCoins(18);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 4-chip", "yellow", 4, 18, 1, "3 extra spaces", null));
+                    showBought("Yellow 4-chip", "yellow", 18);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 4-chip.");
+                    showNotEnough("Yellow 4-chip", 18);
             }
             
             // Blue
             //#1
             if(x >= 842 && x <= 878 && y >= 647 && y <= 700)
             {
-                if(game.getCurrentPlayer().getCoins() >= 5)
+                if(!mayBuy("Blue 1-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 5)
                 {
                     game.getCurrentPlayer().spendCoins(5);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "VP on ruby space", null));
+                    showBought("Blue 1-chip", "blue", 5);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 1-chip.");
+                    showNotEnough("Blue 1-chip", 5);
             }  
             //#2
             else if(x >= 886 && x <= 923 && y >= 642 && y <= 697)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Blue 2-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "2 VP on ruby space", null));
+                    showBought("Blue 2-chip", "blue", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 2-chip.");
+                    showNotEnough("Blue 2-chip", 10);
             }
             //#3
             else if(x >= 931 && x <= 970 && y >= 641 && y <= 697)
             {
-                if(game.getCurrentPlayer().getCoins() >= 20)
+                if(!mayBuy("Blue 4-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 20)
                 {
                     game.getCurrentPlayer().spendCoins(20);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 4-chip", "blue", 4, 20, 1, "4 VP on ruby space", null));
+                    showBought("Blue 4-chip", "blue", 20);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 4-chip.");
+                    showNotEnough("Blue 4-chip", 20);
             }
             
             // Pink
             if(rNum == 3 && x >= 1231 && x <= 1275 && y >= 645 && y <= 700)
             {
-                if(game.getCurrentPlayer().getCoins() >= 11)
+                if(!mayBuy("Purple 1-chip", "purple"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 11)
                 {
                     game.getCurrentPlayer().spendCoins(11);
                     game.getCurrentPlayer().addToBag(new Ingredient("Purple 1-chip", "purple", 1, 11, 1, "Chip exchange", null));
+                    showBought("Purple 1-chip", "purple", 11);
                 }
                 else
-                    System.out.println("Not enough coins to buy Purple 1-chip.");
+                    showNotEnough("Purple 1-chip", 11);
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
+            if (game.getCurrentPlayer().isFlaskFilled() && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
+            {
+                showRubyMessage("The flask is already full.", true);
+            }
             if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().fillFlask();
+                    showRubyMessage(game.getCurrentPlayer().getName() + " refilled the flask (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to refill flask.");
+                    showRubyMessage("Not enough rubies to refill the flask: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
@@ -2388,10 +2991,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().moveDrop(1);
+                    showRubyMessage(game.getCurrentPlayer().getName() + " moved their drop forward one space (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to move drop forward.");
+                    showRubyMessage("Not enough rubies to move the drop forward: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             
@@ -2410,177 +3014,238 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             //#1
             if(x >= 868 && x <= 900 && y >= 183 && y <= 233)
             {
-                if(game.getCurrentPlayer().getCoins() >= 4)
+                if(!mayBuy("Green 1-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 4)
                 {
                     game.getCurrentPlayer().spendCoins(4);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 1-chip", "green", 1, 4, 1, "Ruby for movement", null));
+                    showBought("Green 1-chip", "green", 4);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 1-chip.");
+                    showNotEnough("Green 1-chip", 4);
             }
             //#2
             else if(x >= 907 && x <= 943 && y >= 178 && y <= 229)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Green 2-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 2-chip", "green", 2, 8, 1, "Ruby for movement", null));
+                    showBought("Green 2-chip", "green", 8);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 2-chip.");
+                    showNotEnough("Green 2-chip", 8);
             }
             //#3
             else if(x >= 950 && x <= 985 && y >= 179 && y <= 228)
             {
-                if(game.getCurrentPlayer().getCoins() >= 14)
+                if(!mayBuy("Green 4-chip", "green"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 14)
                 {
                     game.getCurrentPlayer().spendCoins(14);
                     game.getCurrentPlayer().addToBag(new Ingredient("Green 4-chip", "green", 4, 14, 1, "Ruby for movement", null));
+                    showBought("Green 4-chip", "green", 14);
                 }
                 else
-                    System.out.println("Not enough coins to buy Green 4-chip.");
+                    showNotEnough("Green 4-chip", 14);
             }
             
             // Black
             if(x >= 1226 && x <= 1265 && y >= 168 && y <= 227)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Black 1-chip", "black"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Black 1-chip", "black", 1, 10, 1, "Ruby bonus", null));
+                    showBought("Black 1-chip", "black", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Black 1-chip.");
+                    showNotEnough("Black 1-chip", 10);
             }
             
             // Red
             //#1
             if(x >= 850 && x <= 885 && y >= 417 && y <= 468)
             {
-                if(game.getCurrentPlayer().getCoins() >= 7)
+                if(!mayBuy("Red 1-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 7)
                 {
                     game.getCurrentPlayer().spendCoins(7);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 1-chip", "red", 1, 7, 1, "White chip movement", null));
+                    showBought("Red 1-chip", "red", 7);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Red 1-chip.");
+                    showNotEnough("Red 1-chip", 7);
             }  
             //#2
             else if(x >= 890 && x <= 928 && y >= 413 && y <= 465)
             {
-                if(game.getCurrentPlayer().getCoins() >= 11)
+                if(!mayBuy("Red 2-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 11)
                 {
                     game.getCurrentPlayer().spendCoins(11);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 2-chip", "red", 2, 11, 1, "White chip movement", null));
+                    showBought("Red 2-chip", "red", 11);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 2-chip.");
+                    showNotEnough("Red 2-chip", 11);
             }
             //#3
             else if(x >= 936 && x <= 973 && y >= 411 && y <= 467)
             {
-                if(game.getCurrentPlayer().getCoins() >= 17)
+                if(!mayBuy("Red 4-chip", "red"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 17)
                 {
                     game.getCurrentPlayer().spendCoins(17);
                     game.getCurrentPlayer().addToBag(new Ingredient("Red 4-chip", "red", 4, 17, 1, "White chip movement", null));
+                    showBought("Red 4-chip", "red", 17);
                 }
                 else
-                    System.out.println("Not enough coins to buy Red 4-chip.");
+                    showNotEnough("Red 4-chip", 17);
             }
             
             // Yellow
             //#1
             if(rNum >= 2 && x >= 1187 && x <= 1226 && y >= 420 && y <= 471)
             {
-                if(game.getCurrentPlayer().getCoins() >= 8)
+                if(!mayBuy("Yellow 1-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 8)
                 {
                     game.getCurrentPlayer().spendCoins(8);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 1-chip", "yellow", 1, 8, 1, "1 extra space", null));
+                    showBought("Yellow 1-chip", "yellow", 8);
                 } 
                 else
-                    System.out.println("Not enough coins to buy Yellow 1-chip.");
+                    showNotEnough("Yellow 1-chip", 8);
             }  
             //#2
             else if(rNum >= 2 && x >= 1230 && x <= 1271 && y >= 413 && y <= 470)
             {
-                if(game.getCurrentPlayer().getCoins() >= 12)
+                if(!mayBuy("Yellow 2-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 12)
                 {
                     game.getCurrentPlayer().spendCoins(12);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 2-chip", "yellow", 2, 12, 1, "2 extra spaces", null));
+                    showBought("Yellow 2-chip", "yellow", 12);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 2-chip.");
+                    showNotEnough("Yellow 2-chip", 12);
             }
             //#3
             else if(rNum >= 2 && x >= 1278 && x <= 1318 && y >= 415 && y <= 470)
             {
-                if(game.getCurrentPlayer().getCoins() >= 18)
+                if(!mayBuy("Yellow 4-chip", "yellow"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 18)
                 {
                     game.getCurrentPlayer().spendCoins(18);
                     game.getCurrentPlayer().addToBag(new Ingredient("Yellow 4-chip", "yellow", 4, 18, 1, "3 extra spaces", null));
+                    showBought("Yellow 4-chip", "yellow", 18);
                 }
                 else
-                    System.out.println("Not enough coins to buy Yellow 4-chip.");
+                    showNotEnough("Yellow 4-chip", 18);
             }
             
             // Blue
             //#1
             if(x >= 842 && x <= 878 && y >= 644 && y <= 700)
             {
-                if(game.getCurrentPlayer().getCoins() >= 5)
+                if(!mayBuy("Blue 1-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 5)
                 {
                     game.getCurrentPlayer().spendCoins(5);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 1-chip", "blue", 1, 5, 1, "VP on ruby space", null));
+                    showBought("Blue 1-chip", "blue", 5);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 1-chip.");
+                    showNotEnough("Blue 1-chip", 5);
             }  
             //#2
             else if(x >= 886 && x <= 923 && y >= 640 && y <= 700)
             {
-                if(game.getCurrentPlayer().getCoins() >= 10)
+                if(!mayBuy("Blue 2-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 10)
                 {
                     game.getCurrentPlayer().spendCoins(10);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 2-chip", "blue", 2, 10, 1, "2 VP on ruby space", null));
+                    showBought("Blue 2-chip", "blue", 10);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 2-chip.");
+                    showNotEnough("Blue 2-chip", 10);
             }
             //#3
             else if(x >= 931 && x <= 970 && y >= 641 && y <= 700)
             {
-                if(game.getCurrentPlayer().getCoins() >= 20)
+                if(!mayBuy("Blue 4-chip", "blue"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 20)
                 {
                     game.getCurrentPlayer().spendCoins(20);
                     game.getCurrentPlayer().addToBag(new Ingredient("Blue 4-chip", "blue", 4, 20, 1, "4 VP on ruby space", null));
+                    showBought("Blue 4-chip", "blue", 20);
                 }
                 else
-                    System.out.println("Not enough coins to buy Blue 4-chip.");
+                    showNotEnough("Blue 4-chip", 20);
             }
             
             // Pink
             if(rNum == 3 && x >= 1231 && x <= 1275 && y >= 645 && y <= 702)
             {
-                if(game.getCurrentPlayer().getCoins() >= 11)
+                if(!mayBuy("Purple 1-chip", "purple"))
+                {
+                }
+                else if(game.getCurrentPlayer().getCoins() >= 11)
                 {
                     game.getCurrentPlayer().spendCoins(11);
                     game.getCurrentPlayer().addToBag(new Ingredient("Purple 1-chip", "purple", 1, 11, 1, "Chip exchange", null));
+                    showBought("Purple 1-chip", "purple", 11);
                 }
                 else
-                    System.out.println("Not enough coins to buy Purple 1-chip.");
+                    showNotEnough("Purple 1-chip", 11);
             }
             
             // Flask / Ruby actions (normalized to base coordinates around X: 1225-1608, Y: 1152-1324)
+            if (game.getCurrentPlayer().isFlaskFilled() && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
+            {
+                showRubyMessage("The flask is already full.", true);
+            }
             if(game.getCurrentPlayer().isFlaskFilled() == false && x >= 1211 && x <= 1441 && y >= 804 && y <= 922)
             {
                 if(game.getCurrentPlayer().getRubies() >= 2)
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().fillFlask();
+                    showRubyMessage(game.getCurrentPlayer().getName() + " refilled the flask (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to refill flask.");
+                    showRubyMessage("Not enough rubies to refill the flask: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             if (x >= 843 && x <= 1107 && y >= 804 && y <= 922)
@@ -2589,10 +3254,11 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 {
                     game.getCurrentPlayer().spendRubies(2);
                     game.getCurrentPlayer().moveDrop(1);
+                    showRubyMessage(game.getCurrentPlayer().getName() + " moved their drop forward one space (2 rubies).", false);
                 }
                 else
                 {
-                    System.out.println("Not enough rubies to move drop forward.");
+                    showRubyMessage("Not enough rubies to move the drop forward: it costs 2 and " + game.getCurrentPlayer().getName() + " has " + game.getCurrentPlayer().getRubies() + ".", true);
                 }
             }
             

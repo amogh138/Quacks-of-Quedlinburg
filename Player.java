@@ -28,6 +28,11 @@ public class Player {
     public boolean brewing;
     public boolean buying;
     public boolean choosing;
+    public List<Ingredient> bankedRedChips = new ArrayList<>();
+    public int yellowChipsDrawn = 0;
+    public boolean doubleNextChip = false;
+    public int blueProtectionDraws = 0;
+    public boolean explosionProtected = false;
 
     // The pot has spaces 0..LAST_POT_SPACE. potSpaces[i] is the space where pot[i] landed
     // (same order as the pot list), so the brew screen can draw each chip on its spot.
@@ -193,6 +198,16 @@ public class Player {
     
     public void stop() { 
         stopped = true; 
+    }
+
+    public void resetChipAbilityRound() 
+    {
+        bankedRedChips.clear();
+        yellowChipsDrawn = 0;
+        doubleNextChip = false;
+        blueProtectionDraws = 0;
+        explosionProtected = false;
+        LIMIT = 7;
     }
     
     public void resume() { 

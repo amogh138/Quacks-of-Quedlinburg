@@ -20,6 +20,8 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     private int numPlayers = 4;
     private int[] xSpots;
     private int[] ySpots;
+    private int lastFortunePopupRound = -1;
+    private int lastFortunePopupCard = -1;
 
     // Visible (non-transparent) part of each pot picture, so chips line up with the artwork
     private final Map<BufferedImage, Rectangle> contentBounds = new IdentityHashMap<>();
@@ -29,7 +31,6 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
     // Spot centres fitted to each particular pot picture, in that picture's own pixels (fitted once per run)
     private static final Map<String, double[][]> FITTED_SPOTS = new HashMap<>();
-
 
     // The resolution the layout was designed on. Only used to turn design numbers into fractions.
     private static final double DESIGN_W = 3024.0;
@@ -54,9 +55,11 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     // Right margin
     private static final Rectangle2D.Double CARD_BOX       = rel(2330, 100, 664, 700);
     private static final Rectangle2D.Double SCOREBOARD     = rel(2330, 830, 664, 300);
-    private static final Rectangle2D.Double DRAW_BTN       = rel(2330, 1160, 664, 170);
-    private static final Rectangle2D.Double STOP_BTN       = rel(2330, 1350, 664, 170);
-    private static final Rectangle2D.Double DRAW_ALL_BTN   = rel(2330, 1540, 664, 170);
+    private static final Rectangle2D.Double DRAW_BTN         = rel(2330, 1150, 664, 130);
+    private static final Rectangle2D.Double STOP_BTN         = rel(2330, 1290, 664, 130);
+    private static final Rectangle2D.Double DRAW_ALL_BTN     = rel(2330, 1430, 664, 130);
+    private static final Rectangle2D.Double FLASK_BTN        = rel(2330, 1570, 664, 130);
+    private static final Rectangle2D.Double WELL_STIRRED_BTN = rel(2330, 1710, 664, 130);
 
     // "Pot exploded" dialog, centred over the pot grid
     private static final Rectangle2D.Double CHOICE_BOX     = rel(710, 830, 900, 330);
@@ -65,6 +68,16 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
     // Game over box, centred on the screen
     private static final Rectangle2D.Double GAME_OVER_BOX  = rel(492, 622, 2040, 720);
+        // Fortune card explanation box, centered over the game
+    private static final Rectangle2D.Double FORTUNE_BOX =
+            rel(600, 500, 1824, 900);
+
+    private static final Rectangle2D.Double FORTUNE_CONTINUE_BTN =
+            rel(1260, 1170, 504, 140);
+
+    private boolean fortuneNoticeVisible = false;
+    private boolean diceResultVisible = false;
+    private final java.util.Map<String, BufferedImage> dieImages = new java.util.HashMap<>();
 
     // Font heights, as a fraction of the drawing-area height
     private static final double FONT_SMALL  = 0.016;
@@ -192,12 +205,12 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         setFocusable(true);
         addMouseListener(this);
         addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentShown(ComponentEvent e) {
-                brewingFinishedSent = false;
-                checkBrewingFinished();
-            }
-        });
+    @Override
+    public void componentShown(ComponentEvent e) {
+        brewingFinishedSent = false;
+        checkBrewingFinished();
+    }
+});
     }
 
     /** The picture of the fortune card that was drawn for this round. */
@@ -212,8 +225,9 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     }
 
     /** If the game has reached the buying phase, tell the frame once. */
-    private void checkBrewingFinished() {
-        if (game != null && game.isBuying() && !brewingFinishedSent && onBrewingFinished != null) {
+        private void checkBrewingFinished() {
+        if (game != null && game.isBuying() && !diceResultVisible
+                && !brewingFinishedSent && onBrewingFinished != null) {
             brewingFinishedSent = true;
             SwingUtilities.invokeLater(onBrewingFinished);
         }
@@ -325,8 +339,18 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             if (game.isChoosing()) {
                 drawChoiceButtons(g, area);
             }
-            if (game.isGameOver()) {
+                        if (game.isGameOver()) {
                 drawGameOver(g, area);
+            } else {
+                updateFortuneNotice();
+
+                                if (game.isAwaitingSchadenfreude()) {
+                    drawSchadenfreudeNotice(g, area);
+                } else if (game.isAwaitingDiceRoll() || diceResultVisible) {
+                    drawDiceNotice(g, area);
+                } else if (fortuneNoticeVisible) {
+                    drawFortuneNotice(g, area);
+                }
             }
         } finally {
             g.dispose();
@@ -721,7 +745,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     private void drawPotLabel(Graphics2D g, Rectangle area, Player p, Rectangle pot, int seat) {
         String status = p.isExploded() ? "EXPLODED" : (p.isStopped() ? "STOPPED" : "brewing");
         String text = p.getName() + "  |  bombs " + p.getCherryBombTotal() + "/" + p.LIMIT
-                + "  |  bag " + p.getBag().size() + "  |  " + status;
+                + "  |  bag " + p.getBag().size() + "  |  flask " + (p.isFlaskFilled() ? "filled" : "empty") + "  |  " + status;
         Font f = fitFont(g, area, FONT_SMALL, Font.BOLD, (int) Math.round(0.60 * pot.width), text);
         g.setFont(f);
         FontMetrics fm = g.getFontMetrics();
@@ -818,16 +842,48 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     }
 
     private void drawActionButtons(Graphics2D g, Rectangle area) {
-        Rectangle draw = toPixels(DRAW_BTN, area);
-        Rectangle stop = toPixels(STOP_BTN, area);
-        Rectangle all = toPixels(DRAW_ALL_BTN, area);
-        String[] labels = {"Draw Chip", "Stop", "Draw From All Bags"};
-        Font f = fitFont(g, area, FONT_LARGE, Font.BOLD, (int) (all.width * 0.88), labels);
+    Rectangle draw = toPixels(DRAW_BTN, area);
+    Rectangle stop = toPixels(STOP_BTN, area);
+    Rectangle all = toPixels(DRAW_ALL_BTN, area);
+    Rectangle flask = toPixels(FLASK_BTN, area);
 
-        drawButton(g, draw, new Color(40, 140, 60), labels[0], canDrawCurrent(), f);
-        drawButton(g, stop, new Color(180, 50, 50), labels[1], canDrawCurrent(), f);
-        drawButton(g, all, new Color(50, 100, 180), labels[2], canDrawAny(), f);
+    String[] labels = {
+        "Draw Chip",
+        "Stop",
+        "Draw From All Bags",
+        "Use Flask"
+    };
+
+    Font f = fitFont(g, area, FONT_LARGE, Font.BOLD,
+            (int) (all.width * 0.88), labels);
+
+    drawButton(g, draw, new Color(40, 140, 60),
+            labels[0], canDrawCurrent(), f);
+
+    drawButton(g, stop, new Color(180, 50, 50),
+            labels[1], canDrawCurrent(), f);
+
+    drawButton(g, all, new Color(50, 100, 180),
+            labels[2], canDrawAny(), f);
+
+    Player current = game.getCurrentPlayer();
+
+    boolean canUseFlask = current != null
+        && current.isBrewing()
+        && !current.isExploded()
+        && current.isFlaskFilled();
+
+    drawButton(g, flask, new Color(100, 65, 160),
+            labels[3], canUseFlask, f);
+     Card fc = game.getCurrentCard();
+    if (fc != null && fc.getCardNum() == 2) {
+        Rectangle ws = toPixels(WELL_STIRRED_BTN, area);
+        Font wsFont = fitFont(g, area, FONT_LARGE, Font.BOLD,
+                (int) (ws.width * 0.88), "Put White Chip Back");
+        drawButton(g, ws, new Color(90, 130, 170), "Put White Chip Back",
+                game.canUseWellStirred(current), wsFont);
     }
+}
 
     // ---- bars and dialogs -------------------------------------------
 
@@ -842,6 +898,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             drawLeftMiddle(g, msgs.get(msgs.size() - 1), bar, (int) Math.round(TEXT_PAD * area.width));
         }
     }
+
 
     private void drawChoiceButtons(Graphics2D g, Rectangle area) {
         Player p = activePlayer();
@@ -865,6 +922,290 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         drawButton(g, coins, new Color(180, 130, 20), "Keep Coins", true, f);
         drawButton(g, points, new Color(50, 100, 180), "Keep Points", true, f);
     }
+
+
+private void updateFortuneNotice() {
+    if (game == null || game.isGameOver()) {
+        fortuneNoticeVisible = false;
+        return;
+    }
+
+    Card card = game.getCurrentCard();
+
+    if (card == null || !card.isFortuneCard()) {
+        return;
+    }
+
+    int round = game.getCurrentRound();
+    int cardNum = card.getCardNum();
+
+    // Only show the notice when the round or card changes.
+    if (round != lastFortunePopupRound ||
+        cardNum != lastFortunePopupCard) {
+
+        lastFortunePopupRound = round;
+        lastFortunePopupCard = cardNum;
+        fortuneNoticeVisible = true;
+    }
+}
+
+private String getFortuneDescription(int cardNum) {
+    return game == null ? "" : game.getFortuneCardDescription(cardNum);
+}
+
+private void drawFortuneNotice(Graphics2D g, Rectangle area) {
+    Card card = game.getCurrentCard();
+    if (card == null) return;
+
+    Rectangle box = toPixels(FORTUNE_BOX, area);
+    Rectangle button = toPixels(FORTUNE_CONTINUE_BTN, area);
+
+    // Darken the entire game screen.
+    g.setColor(new Color(0, 0, 0, 175));
+    g.fillRect(area.x, area.y, area.width, area.height);
+
+    // Main box.
+    g.setColor(new Color(35, 25, 20, 245));
+    g.fillRoundRect(box.x, box.y, box.width, box.height,
+            box.height / 12, box.height / 12);
+
+    // Gold border.
+    g.setColor(new Color(225, 180, 65));
+    g.setStroke(new BasicStroke(stroke(area, 9)));
+    g.drawRoundRect(box.x, box.y, box.width, box.height,
+            box.height / 12, box.height / 12);
+    g.setStroke(new BasicStroke(1));
+
+    // Title.
+    String title = "FORTUNE CARD #" + card.getCardNum();
+
+    Rectangle titleArea = new Rectangle(
+            box.x, box.y + (int)(box.height * 0.12),
+            box.width, (int)(box.height * 0.20)
+    );
+
+    g.setColor(new Color(255, 215, 100));
+    g.setFont(fitFont(g, area, FONT_TITLE, Font.BOLD,
+            (int)(box.width * 0.90), title));
+    drawCentered(g, title, titleArea);
+
+    // Effect description.
+    String description = getFortuneDescription(card.getCardNum());
+
+    Rectangle descriptionArea = new Rectangle(
+            box.x + (int)(box.width * 0.08),
+            box.y + (int)(box.height * 0.38),
+            (int)(box.width * 0.84),
+            (int)(box.height * 0.25)
+    );
+
+    g.setColor(Color.WHITE);
+    g.setFont(fitFont(g, area, FONT_LARGE, Font.BOLD,
+            descriptionArea.width, description));
+
+    FontMetrics fm = g.getFontMetrics();
+    int textY = descriptionArea.y
+            + (descriptionArea.height - fm.getHeight()) / 2
+            + fm.getAscent();
+
+    drawCentered(g, description, new Rectangle(
+            descriptionArea.x, textY - fm.getAscent(),
+            descriptionArea.width, fm.getHeight()
+    ));
+
+    // Continue button.
+    Font buttonFont = fitFont(g, area, FONT_LARGE, Font.BOLD,
+            (int)(button.width * 0.85), "Continue");
+
+    drawButton(g, button, new Color(40, 130, 65),
+            "Continue", true, buttonFont);
+}
+
+private BufferedImage dieImage(String face) {
+    if (!dieImages.containsKey(face)) {
+        dieImages.put(face, safeRead("Image/" + face + ".png"));
+    }
+    return dieImages.get(face);
+}
+
+private void drawDiceNotice(Graphics2D g, Rectangle area) {
+    Rectangle box = toPixels(FORTUNE_BOX, area);
+    Rectangle button = toPixels(FORTUNE_CONTINUE_BTN, area);
+
+    boolean rolled = !game.isAwaitingDiceRoll();
+    List<Player> rollers = game.getDiceRollers();
+    List<List<String>> rolls = game.getDiceRolls();
+    Card card = game.getCurrentCard();
+    boolean rollsTwice = card != null && card.getCardNum() == 1;
+
+    g.setColor(new Color(0, 0, 0, 175));
+    g.fillRect(area.x, area.y, area.width, area.height);
+
+    g.setColor(new Color(35, 25, 20, 245));
+    g.fillRoundRect(box.x, box.y, box.width, box.height, box.height / 12, box.height / 12);
+
+    g.setColor(new Color(225, 180, 65));
+    g.setStroke(new BasicStroke(stroke(area, 9)));
+    g.drawRoundRect(box.x, box.y, box.width, box.height, box.height / 12, box.height / 12);
+    g.setStroke(new BasicStroke(1));
+
+    String title = rolled ? "THE DICE ROLLED" : "ROLL THE DICE";
+    Rectangle titleArea = new Rectangle(box.x, box.y + (int)(box.height * 0.08),
+            box.width, (int)(box.height * 0.18));
+    g.setColor(new Color(255, 215, 100));
+    g.setFont(fitFont(g, area, FONT_TITLE, Font.BOLD, (int)(box.width * 0.90), title));
+    drawCentered(g, title, titleArea);
+
+    Rectangle mid = new Rectangle(box.x + (int)(box.width * 0.08), box.y + (int)(box.height * 0.28),
+            (int)(box.width * 0.84), (int)(box.height * 0.46));
+
+    if (rollers.isEmpty()) {
+        g.setColor(Color.WHITE);
+        g.setFont(fitFont(g, area, FONT_LARGE, Font.BOLD, mid.width,
+                "Every pot exploded, so nobody rolls the die."));
+        drawCentered(g, "Every pot exploded, so nobody rolls the die.", mid);
+    } else if (!rolled) {
+        StringBuilder names = new StringBuilder();
+        for (int i = 0; i < rollers.size(); i++) {
+            if (i > 0) names.append(i == rollers.size() - 1 ? " and " : ", ");
+            names.append(rollers.get(i).getName());
+        }
+        String line1 = names + (rollers.size() == 1 ? " rolls the bonus die!" : " roll the bonus die!");
+        String line2 = rollsTwice ? "The Pot is Full: each roller rolls twice!" : "Click Roll Dice.";
+
+        g.setColor(Color.WHITE);
+        g.setFont(fitFont(g, area, FONT_LARGE, Font.BOLD, mid.width, line1, line2));
+        drawCentered(g, line1, new Rectangle(mid.x, mid.y, mid.width, mid.height / 2));
+        drawCentered(g, line2, new Rectangle(mid.x, mid.y + mid.height / 2, mid.width, mid.height / 2));
+    } else {
+        int rows = Math.max(1, rollers.size());
+        int rowH = mid.height / rows;
+        int dieSize = Math.min((int)(rowH * 0.9), (int)(mid.width * 0.18));
+
+        for (int i = 0; i < rollers.size() && i < rolls.size(); i++) {
+            int y = mid.y + i * rowH;
+            Rectangle nameRect = new Rectangle(mid.x, y, (int)(mid.width * 0.40), rowH);
+            String name = rollers.get(i).getName();
+
+            g.setColor(Color.WHITE);
+            g.setFont(fitFont(g, area, FONT_MEDIUM, Font.BOLD, nameRect.width, name));
+            drawCentered(g, name, nameRect);
+
+            int x = mid.x + (int)(mid.width * 0.45);
+            for (String face : rolls.get(i)) {
+                drawDieFace(g, new Rectangle(x, y + (rowH - dieSize) / 2, dieSize, dieSize), face);
+                x += dieSize + dieSize / 3;
+            }
+        }
+    }
+
+    String label = (rolled || rollers.isEmpty()) ? "Continue" : "Roll Dice";
+    Font buttonFont = fitFont(g, area, FONT_LARGE, Font.BOLD, (int)(button.width * 0.85), label);
+    drawButton(g, button, new Color(40, 130, 65), label, true, buttonFont);
+}
+
+private void drawDieFace(Graphics2D g, Rectangle r, String face) {
+    g.setColor(Color.WHITE);
+    g.fillRoundRect(r.x, r.y, r.width, r.height, r.width / 6, r.width / 6);
+    g.setColor(new Color(60, 40, 20));
+    g.setStroke(new BasicStroke(Math.max(2f, r.width / 25f)));
+    g.drawRoundRect(r.x, r.y, r.width, r.height, r.width / 6, r.width / 6);
+    g.setStroke(new BasicStroke(1));
+
+    BufferedImage img = dieImage(face);
+    if (img != null) {
+        int pad = r.width / 10;
+        g.drawImage(img, r.x + pad, r.y + pad, r.width - 2 * pad, r.height - 2 * pad, null);
+    } else {
+        // Text fallback until the face pictures are added.
+        String label;
+        switch (face) {
+            case "vp1":      label = "+1 VP"; break;
+            case "vp2":      label = "+2 VP"; break;
+            case "dFor":     label = "Drop +1"; break;
+            case "plusRuby": label = "+1 Ruby"; break;
+            case "plusO":    label = "+1 Orange"; break;
+            default:         label = "?"; break;
+        }
+        g.setColor(new Color(60, 40, 20));
+        g.setFont(new Font("SansSerif", Font.BOLD, Math.max(10, r.width / 6)));
+        drawCentered(g, label, r);
+    }
+}
+private List<Rectangle> schadenfreudeButtons(Rectangle area, int n) {
+    List<Rectangle> list = new ArrayList<>();
+    if (n <= 0) return list;
+
+    Rectangle box = toPixels(FORTUNE_BOX, area);
+    int margin = (int) (box.width * 0.05);
+    int gap = (int) (box.width * 0.015);
+    int bw = (box.width - 2 * margin - (n - 1) * gap) / n;
+    int bh = (int) (box.height * 0.22);
+    int y = box.y + (int) (box.height * 0.62);
+
+    for (int i = 0; i < n; i++) {
+        list.add(new Rectangle(box.x + margin + i * (bw + gap), y, bw, bh));
+    }
+    return list;
+}
+
+private Color schadenfreudeColor(String color) {
+    switch (color) {
+        case "orange": return new Color(230, 130, 30);
+        case "green":  return new Color(60, 150, 70);
+        case "purple": return new Color(120, 70, 160);
+        case "red":    return new Color(190, 50, 50);
+        case "yellow": return new Color(190, 160, 30);
+        case "blue":   return new Color(50, 100, 180);
+        case "black":  return new Color(45, 45, 45);
+        default:       return new Color(110, 110, 110);
+    }
+}
+
+private void drawSchadenfreudeNotice(Graphics2D g, Rectangle area) {
+    Player giver = game.getSchadenfreudeGiver();
+    Player receiver = game.getSchadenfreudeReceiver();
+    if (giver == null || receiver == null) return;
+
+    Rectangle box = toPixels(FORTUNE_BOX, area);
+    List<String> colors = game.getSchadenfreudeColors();
+
+    g.setColor(new Color(0, 0, 0, 175));
+    g.fillRect(area.x, area.y, area.width, area.height);
+
+    g.setColor(new Color(35, 25, 20, 245));
+    g.fillRoundRect(box.x, box.y, box.width, box.height, box.height / 12, box.height / 12);
+
+    g.setColor(new Color(225, 180, 65));
+    g.setStroke(new BasicStroke(stroke(area, 9)));
+    g.drawRoundRect(box.x, box.y, box.width, box.height, box.height / 12, box.height / 12);
+    g.setStroke(new BasicStroke(1));
+
+    String title = "SCHADENFREUDE";
+    Rectangle titleArea = new Rectangle(box.x, box.y + (int) (box.height * 0.08),
+            box.width, (int) (box.height * 0.18));
+    g.setColor(new Color(255, 215, 100));
+    g.setFont(fitFont(g, area, FONT_TITLE, Font.BOLD, (int) (box.width * 0.90), title));
+    drawCentered(g, title, titleArea);
+
+    String line1 = giver.getName() + " exploded!";
+    String line2 = receiver.getName() + ", choose a 2-chip for your bag:";
+    Rectangle textArea = new Rectangle(box.x + (int) (box.width * 0.08), box.y + (int) (box.height * 0.28),
+            (int) (box.width * 0.84), (int) (box.height * 0.28));
+    g.setColor(Color.WHITE);
+    g.setFont(fitFont(g, area, FONT_LARGE, Font.BOLD, textArea.width, line1, line2));
+    drawCentered(g, line1, new Rectangle(textArea.x, textArea.y, textArea.width, textArea.height / 2));
+    drawCentered(g, line2, new Rectangle(textArea.x, textArea.y + textArea.height / 2,
+            textArea.width, textArea.height / 2));
+
+    List<Rectangle> btns = schadenfreudeButtons(area, colors.size());
+    for (int i = 0; i < btns.size(); i++) {
+        String c = colors.get(i);
+        String label = c.substring(0, 1).toUpperCase() + c.substring(1);
+        Font bf = fitFont(g, area, FONT_MEDIUM, Font.BOLD, (int) (btns.get(i).width * 0.85), label);
+        drawButton(g, btns.get(i), schadenfreudeColor(c), label, true, bf);
+    }
+}
 
     private void drawGameOver(Graphics2D g, Rectangle area) {
         Rectangle box = toPixels(GAME_OVER_BOX, area);
@@ -895,6 +1236,8 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             }
         }
 
+
+        
         List<Player> players = game.getPlayers();
         if (players != null) {
             String[] playerLines = new String[players.size()];
@@ -908,11 +1251,53 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         }
     }
 
-    public void mousePressed(MouseEvent e) {
+    
+    public void mousePressed(MouseEvent e) 
+    {
         if (game == null || game.isGameOver()) return;
 
         Rectangle area = getArea();
         Point p = e.getPoint();
+
+                // Schadenfreude popup: pick the 2-chip color.
+        if (game.isAwaitingSchadenfreude()) {
+            List<String> colors = game.getSchadenfreudeColors();
+            List<Rectangle> btns = schadenfreudeButtons(area, colors.size());
+            for (int i = 0; i < btns.size(); i++) {
+                if (btns.get(i).contains(p)) {
+                    game.chooseSchadenfreudeChip(colors.get(i));
+                    break;
+                }
+            }
+            repaint();
+            return;
+        }
+
+                // Dice popup: Roll first, then Continue.
+        if (game.isAwaitingDiceRoll() || diceResultVisible) {
+            if (toPixels(FORTUNE_CONTINUE_BTN, area).contains(p)) {
+                if (game.isAwaitingDiceRoll()) {
+                    game.rollDiceAndContinue();
+                    diceResultVisible = true;
+                } else {
+                    diceResultVisible = false;
+                    repaint();
+                    checkBrewingFinished();
+                    return;
+                }
+            }
+            repaint();
+            return;
+        }
+        // Handle the Fortune card notice before any other game controls.
+if (fortuneNoticeVisible) {
+    if (toPixels(FORTUNE_CONTINUE_BTN, area).contains(p)) {
+        fortuneNoticeVisible = false;
+    }
+
+    repaint();
+    return;
+}
 
         if (game.isChoosing()) {
             if (toPixels(COINS_BTN, area).contains(p)) {
@@ -921,23 +1306,48 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
                 game.choose(false);
             }
         } else if (game.isBrewing()) {
+
+            if (toPixels(WELL_STIRRED_BTN, area).contains(p)) {
+                Player cur = game.getCurrentPlayer();
+                if (cur != null) {
+                    game.useWellStirred(cur);
+                }
+            }
+
+ 
             List<Player> players = game.getPlayers();
+
             for (int i = 0; i < Math.min(players.size(), POT_CELLS.length); i++) {
                 if (potContentRect(i, area).contains(p)) {
                     game.selectPlayer(players.get(i));
                 }
             }
+
             if (toPixels(DRAW_BTN, area).contains(p)) {
                 if (canDrawCurrent()) game.drawForCurrentPlayer();
+
             } else if (toPixels(STOP_BTN, area).contains(p)) {
                 if (canDrawCurrent()) game.stopCurrentPlayer();
+
             } else if (toPixels(DRAW_ALL_BTN, area).contains(p)) {
                 if (canDrawAny()) game.drawOneForAll();
+
+            } else if (toPixels(FLASK_BTN, area).contains(p)) {
+                Player current = game.getCurrentPlayer();
+
+                if (current != null) {
+                    int index = game.getPlayers().indexOf(current);
+                    if (index >= 0) {
+                        game.useFlask(index);
+                    }
+                }
             }
         }
+
         repaint();
         checkBrewingFinished();
     }
+
 
     public void mouseClicked(MouseEvent e) {}
     public void mouseExited(MouseEvent e) {}
