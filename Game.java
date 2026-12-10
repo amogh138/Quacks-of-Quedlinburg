@@ -208,7 +208,6 @@ public class Game {
     }
 
     private void startRound() {
-    currentCard = cards.isEmpty() ? null : cards.remove(0);
     if (round < 1 || round > MAX_ROUNDS) {
         gameOver = true;
         return;
@@ -258,18 +257,44 @@ public class Game {
     addMessage("Round " + round + " has started.");
 }
 
-    private void giveRatTails() {
-        int highest = 0;
-        for (int i = 0; i < players.size(); i++) {
-            if (players.get(i).getPoints() > highest) {
-                highest = players.get(i).getPoints();
+        // Scoring-track spaces (in victory points) that have a rat tail printed on them.
+    // PLACEHOLDER VALUES: replace with the real positions from your VictoryBoard picture.
+    private static final int[] RAT_TAIL_SPACES = {
+        5, 10, 15, 20, 25, 30, 35, 40, 45, 50,
+        55, 60, 65, 70, 75, 80, 85, 90, 95, 100
+    };
+
+    // A rat tail on space N counts when you are behind N and the leader is on or past N.
+    private int countRatTails(int behindPoints, int leaderPoints) {
+        int count = 0;
+        for (int space : RAT_TAIL_SPACES) {
+            if (space > behindPoints && space <= leaderPoints) {
+                count++;
             }
         }
-        for (int i = 0; i < players.size(); i++) {
-            Player p = players.get(i);
-            int tails = highest - p.getPoints();
-            p.addRatTails(tails);
-            p.setPosition(Math.min(Player.LAST_POT_SPACE, p.getStartPosition() + tails));   // counting starts at the drop
+        return count;
+    }
+
+    /** The space this player's chips are counted from this round: the drop plus the rat tails. */
+    public int getRoundStartPosition(Player p) {
+        return Math.min(Player.LAST_POT_SPACE, p.getStartPosition() + p.getRatTails());
+    }
+
+    private void giveRatTails() {
+        int highest = 0;
+        for (Player p : players) {
+            highest = Math.max(highest, p.getPoints());
+        }
+
+        for (Player p : players) {
+            int tails = (round <= 1) ? 0 : countRatTails(p.getPoints(), highest);
+            p.setRatTails(tails);                      // recalculated every round, not added up
+            p.setPosition(getRoundStartPosition(p));   // the rat stone: chips are counted from here
+
+            if (tails > 0) {
+                addMessage(p.getName() + " has " + tails + " rat tail" + (tails == 1 ? "" : "s")
+                        + " and starts " + tails + " space" + (tails == 1 ? "" : "s") + " ahead.");
+            }
         }
     }
 
@@ -974,7 +999,7 @@ private void resolveBlackChips(Player p) {
     player.lowerBombs(lastIngredient.getValue());
 
     int before = player.getPotSpaces().isEmpty()
-            ? player.getRatTails()
+            ? getRoundStartPosition(player)
             : player.getPotSpaces().get(player.getPotSpaces().size() - 1);
     player.move(before - player.getPosition());
 
@@ -1218,7 +1243,7 @@ private void resolveBlackChips(Player p) {
         }
         p.getBag().add(chip);
 
-        int before = spaces.isEmpty() ? p.getRatTails() : spaces.get(spaces.size() - 1);
+        int before = spaces.isEmpty() ? getRoundStartPosition(p) : spaces.get(spaces.size() - 1);
         p.move(before - p.getPosition());
         p.lowerBombs(chip.getValue());
 
@@ -1283,7 +1308,8 @@ private void resolveBlackChips(Player p) {
         if (ingredientSet != null) {
             for (Ingredient i : ingredientSet.getIngredients()) {
                 String c = i.getColor();
-                if (c != null && !i.isCherryBomb() && !colors.contains(c.toLowerCase())) {
+                if (c != null && !i.isCherryBomb() && !c.equalsIgnoreCase("purple")
+                        && !colors.contains(c.toLowerCase())) {
                     colors.add(c.toLowerCase());
                 }
             }
@@ -1409,6 +1435,60 @@ private void resolveBlackChips(Player p) {
         addMessage(p.getName() + " bought a flask.");
     }
 
+        public static final int COINS_PER_VP = 5;
+    public static final int RUBIES_PER_VP = 2;
+
+    /** Round 9: no ingredients, coins and rubies are turned into victory points instead. */
+    public boolean isFinalRound() {
+        return round == MAX_ROUNDS;
+    }
+
+    public int getAffordableCoinVP(Player p) {
+        return p == null ? 0 : p.getCoins() / COINS_PER_VP;
+    }
+
+    public int getAffordableRubyVP(Player p) {
+        return p == null ? 0 : p.getRubies() / RUBIES_PER_VP;
+    }
+
+    public void buyVictoryPoint(Player p) {
+        if (!isFinalRound() || !buying || p == null || p.getCoins() < COINS_PER_VP) {
+            return;
+        }
+        p.spendCoins(COINS_PER_VP);
+        p.addPoints(1);
+        addMessage(p.getName() + " bought 1 victory point for " + COINS_PER_VP + " coins.");
+    }
+
+    public void buyAllVictoryPoints(Player p) {
+        int n = getAffordableCoinVP(p);
+        if (!isFinalRound() || !buying || n <= 0) {
+            return;
+        }
+        p.spendCoins(n * COINS_PER_VP);
+        p.addPoints(n);
+        addMessage(p.getName() + " bought " + n + " victory point" + (n == 1 ? "" : "s") + " with coins.");
+    }
+
+    public void tradeRubiesForVP(Player p) {
+        if (!isFinalRound() || !buying || p == null || p.getRubies() < RUBIES_PER_VP) {
+            return;
+        }
+        p.spendRubies(RUBIES_PER_VP);
+        p.addPoints(1);
+        addMessage(p.getName() + " traded " + RUBIES_PER_VP + " rubies for 1 victory point.");
+    }
+
+    public void tradeAllRubiesForVP(Player p) {
+        int n = getAffordableRubyVP(p);
+        if (!isFinalRound() || !buying || n <= 0) {
+            return;
+        }
+        p.spendRubies(n * RUBIES_PER_VP);
+        p.addPoints(n);
+        addMessage(p.getName() + " traded rubies for " + n + " victory point" + (n == 1 ? "" : "s") + ".");
+    }
+
     public void doneBuying() {
     if (!buying || current < 0 || current >= players.size() || gameOver) {
         return;
@@ -1455,6 +1535,10 @@ private void resolveBlackChips(Player p) {
 
 
     private void aiBuy(Player p) {
+                if (isFinalRound()) {
+            buyAllVictoryPoints(p);
+            tradeAllRubiesForVP(p);
+        }
         if (p.getAI() != null && p.getAI().takeCoins(p, board, round)) {
             p.setTakeCoins(true);
         }
@@ -1466,6 +1550,7 @@ private void resolveBlackChips(Player p) {
         currentRound = round;
         if (round > MAX_ROUNDS) {
             gameOver = true;
+            buying = false;
             addMessage("Game Over! Final winner determined.");
             return;
         }
@@ -1492,13 +1577,7 @@ private void resolveBlackChips(Player p) {
     }
 
     public void playRound() {
-        if (!cards.isEmpty()) {
-            currentCard = cards.get(0);
-            if (currentCard.isFortuneCard()) {
-                applyFortuneCardEffect(currentCard.getCardNum());
-            }
-            cards.remove(0);
-        }
+
         
         if (currentRound > 1) {
             int ratDistance = calculateRatDistance();

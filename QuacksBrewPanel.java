@@ -120,6 +120,73 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         {0.6716, 0.6686}, {0.7451, 0.6154}, {0.7995, 0.5509},
         {0.8350, 0.4705}, {0.8472, 0.3818}, {0.8306, 0.2424},
     };
+        private static final double[][] BLUE_POT_SPOTS = {
+        {0.5204, 0.3737}, {0.5920, 0.4067}, {0.6493, 0.3498},
+        {0.6126, 0.2787}, {0.5353, 0.2649}, {0.4577, 0.2907},
+        {0.4098, 0.3562}, {0.4259, 0.4392}, {0.4870, 0.4939},
+        {0.5675, 0.5059}, {0.6468, 0.4834}, {0.7161, 0.4338},
+        {0.7477, 0.3531}, {0.7332, 0.2703}, {0.6817, 0.2062},
+        {0.6075, 0.1765}, {0.5282, 0.1761}, {0.4510, 0.1947},
+        {0.3823, 0.2360}, {0.3350, 0.3033}, {0.3162, 0.3866},
+        {0.3327, 0.4717}, {0.3819, 0.5378}, {0.4498, 0.5846},
+        {0.5325, 0.5997}, {0.6217, 0.5959}, {0.7020, 0.5634},
+        {0.7696, 0.5091}, {0.8156, 0.4306}, {0.8387, 0.3428},
+        {0.8269, 0.2578}, {0.7948, 0.1857}, {0.7338, 0.1298},
+        {0.6605, 0.0961}, {0.5810, 0.0854}, {0.4992, 0.0928},
+        {0.4224, 0.1138}, {0.3527, 0.1549}, {0.2900, 0.2069},
+        {0.2489, 0.2778}, {0.2256, 0.3573}, {0.2260, 0.4470},
+        {0.2484, 0.5296}, {0.2978, 0.5998}, {0.3614, 0.6524},
+        {0.4384, 0.6870}, {0.5243, 0.7032}, {0.6120, 0.6992},
+        {0.7005, 0.6741}, {0.7794, 0.6222}, {0.8404, 0.5583},
+        {0.8842, 0.4776}, {0.9058, 0.3878}, {0.9040, 0.2456},
+    };
+
+    private static final double[][] RED_POT_SPOTS = {
+        {0.4560, 0.3788}, {0.5307, 0.4096}, {0.5812, 0.3521},
+        {0.5369, 0.2829}, {0.4586, 0.2711}, {0.3845, 0.2984},
+        {0.3443, 0.3641}, {0.3695, 0.4456}, {0.4362, 0.4980},
+        {0.5174, 0.5080}, {0.5935, 0.4839}, {0.6568, 0.4334},
+        {0.6792, 0.3530}, {0.6555, 0.2717}, {0.5973, 0.2098},
+        {0.5204, 0.1822}, {0.4417, 0.1837}, {0.3672, 0.2038},
+        {0.3036, 0.2463}, {0.2642, 0.3138}, {0.2548, 0.3963},
+        {0.2806, 0.4799}, {0.3369, 0.5438}, {0.4094, 0.5884},
+        {0.4931, 0.6013}, {0.5812, 0.5955}, {0.6572, 0.5615},
+        {0.7182, 0.5064}, {0.7552, 0.4278}, {0.7683, 0.3407},
+        {0.7471, 0.2571}, {0.7073, 0.1868}, {0.6405, 0.1332},
+        {0.5640, 0.1016}, {0.4840, 0.0930}, {0.4036, 0.1023},
+        {0.3298, 0.1248}, {0.2652, 0.1669}, {0.2088, 0.2197},
+        {0.1759, 0.2906}, {0.1616, 0.3696}, {0.1720, 0.4580},
+        {0.2035, 0.5389}, {0.2602, 0.6070}, {0.3293, 0.6574},
+        {0.4095, 0.6896}, {0.4965, 0.7036}, {0.5831, 0.6975},
+        {0.6681, 0.6707}, {0.7406, 0.6177}, {0.7940, 0.5532},
+        {0.8285, 0.4726}, {0.8399, 0.3835}, {0.8223, 0.2433},
+    };
+
+    private static final double[][] YELLOW_POT_SPOTS = {
+        {0.5261, 0.3720}, {0.5965, 0.4054}, {0.6536, 0.3488},
+        {0.6180, 0.2775}, {0.5418, 0.2633}, {0.4649, 0.2887},
+        {0.4170, 0.3539}, {0.4321, 0.4371}, {0.4919, 0.4921},
+        {0.5713, 0.5045}, {0.6498, 0.4824}, {0.7187, 0.4332},
+        {0.7508, 0.3526}, {0.7372, 0.2697}, {0.6870, 0.2053},
+        {0.6139, 0.1751}, {0.5356, 0.1744}, {0.4593, 0.1926},
+        {0.3910, 0.2336}, {0.3437, 0.3007}, {0.3242, 0.3839},
+        {0.3397, 0.4692}, {0.3878, 0.5355}, {0.4543, 0.5827},
+        {0.5358, 0.5982}, {0.6239, 0.5949}, {0.7036, 0.5628},
+        {0.7708, 0.5088}, {0.8171, 0.4305}, {0.8407, 0.3427},
+        {0.8299, 0.2576}, {0.7989, 0.1854}, {0.7392, 0.1291},
+        {0.6671, 0.0950}, {0.5887, 0.0839}, {0.5078, 0.0909},
+        {0.4317, 0.1116}, {0.3625, 0.1522}, {0.3001, 0.2040},
+        {0.2588, 0.2747}, {0.2351, 0.3542}, {0.2346, 0.4439},
+        {0.2560, 0.5266}, {0.3040, 0.5971}, {0.3664, 0.6501},
+        {0.4421, 0.6850}, {0.5267, 0.7018}, {0.6134, 0.6981},
+        {0.7011, 0.6735}, {0.7794, 0.6220}, {0.8403, 0.5584},
+        {0.8844, 0.4779}, {0.9065, 0.3882}, {0.9061, 0.2459},
+    };
+
+    // Seat 0 (green) keeps the original map; seats 1-3 use their own measured tables.
+    private static final double[][][] SEAT_SPOTS = {
+        null, BLUE_POT_SPOTS, RED_POT_SPOTS, YELLOW_POT_SPOTS
+    };
     private static final double DEFAULT_POT_ASPECT = 868.0 / 693.0;   // width / height, used only if a pot image is missing
     private static final double CHIP_DIAMETER = 0.066;                 // fraction of the pot's visible width
     private static final double DROP_WIDTH = 0.080;                    // the drop marker, fraction of the pot's visible width
@@ -192,12 +259,13 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
 
             // Note: Ensure these files exist or handle gracefully if optional
             blueFlask = safeRead("Image/BlueFlask");
-            blueRattail = safeRead("Image/BlueRattail");
             greenFlask = safeRead("Image/GreenFlask");
-            greenRattail = safeRead("Image/GreenRattail");
             redFlask = safeRead("Image/RedFlask");
             yellowFlask = safeRead("Image/YellowFlask");
-            yellowRattail = safeRead("Image/YellowRattail");
+            blueRattail = safeRead("Image/BlueRattail.png");
+            greenRattail = safeRead("Image/GreenRattail.png");
+            redRattail = safeRead("Image/RedRattail.png");
+            yellowRattail = safeRead("Image/YellowRattail.png");
 
         } catch (Exception e) {
             System.out.println("Error loading QuacksBrewPanel images: " + e.getMessage());
@@ -425,6 +493,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
             }
 
             drawDrop(g, p, pot, i);      // the board's drop sits on the first spot
+            drawRatStone(g, p, pot, i);
             drawChips(g, area, p, pot, i);
             drawPotLabel(g, area, p, pot, i);
 
@@ -576,6 +645,12 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
     /** Centre of a pot space, in pixels, for the pot of the given seat drawn at the given rectangle. */
     private Point spotCenter(int space, Rectangle pot, int seat) {
         int s = Math.max(0, Math.min(space, POT_SPOTS.length - 1));
+        // Blue, red and yellow use their own measured tables (green keeps the original map).
+        if (seat >= 1 && seat <= 3) {
+            double[][] own = SEAT_SPOTS[seat];
+            return new Point(pot.x + (int) Math.round(own[s][0] * pot.width),
+                             pot.y + (int) Math.round(own[s][1] * pot.height));
+        }
         BufferedImage img = potImage(seat);
         if (img == null) {
             return new Point(pot.x + (int) Math.round(POT_SPOTS[s][0] * pot.width),
@@ -626,6 +701,39 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         }
     }
 
+        private BufferedImage ratImage(int seat) {
+        switch (seat) {
+            case 0: return greenRattail;
+            case 1: return blueRattail;
+            case 2: return redRattail;
+            default: return yellowRattail;
+        }
+    }
+
+    /** The rat stone sits on the first space chips are counted from, when the player has rat tails. */
+    private void drawRatStone(Graphics2D g, Player p, Rectangle pot, int seat) {
+        if (p.getRatTails() <= 0) return;
+
+        Point c = spotCenter(game.getRoundStartPosition(p), pot, seat);
+        int w = (int) Math.round(DROP_WIDTH * pot.width);
+        BufferedImage img = ratImage(seat);
+
+        if (img != null) {
+            int h = (int) Math.round(w * (double) img.getHeight() / img.getWidth());
+            g.drawImage(img, c.x - w / 2, c.y - h / 2, w, h, null);
+        } else {
+            g.setColor(new Color(120, 120, 120));
+            g.fillOval(c.x - w / 2, c.y - w / 2, w, w);
+            g.setColor(new Color(30, 25, 20));
+            g.setStroke(new BasicStroke(Math.max(1f, w / 14f)));
+            g.drawOval(c.x - w / 2, c.y - w / 2, w, w);
+            g.setStroke(new BasicStroke(1));
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("SansSerif", Font.BOLD, Math.max(8, w / 2)));
+            drawCentered(g, "R", new Rectangle(c.x - w / 2, c.y - w / 2, w, w));
+        }
+    }
+
     // ---- chips ------
     private BufferedImage chipImage(Ingredient chip) {
         if (chip.getImage() != null) return chip.getImage();
@@ -659,6 +767,7 @@ public class QuacksBrewPanel extends JPanel implements MouseListener {
         List<String> bases = new ArrayList<>();
         bases.add(cap + "Chip" + v);              // BlueChip2
         bases.add(cap + v);                       // Blue2
+        bases.add(cap);                           // Blue
         bases.add(cap + "_" + v);                 // Blue_2
         bases.add(cap + v + "Chip");              // Blue2Chip
         bases.add("Chip" + cap + v);              // ChipBlue2

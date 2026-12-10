@@ -238,7 +238,6 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
         choice = "fCard";
 
         resetFortuneDeck();
-        syncFortuneCardFromGame();
 
         repaint();
     }
@@ -571,6 +570,118 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
     private void resetFortuneDeck() {
         fortuneDeck.clear();
         activeDrawnCard = null;
+    }
+
+    private void beginFortuneCardPhase() {
+        activeDrawnCard = null;   // show the deck again; clicking it reveals this round's card
+        choice = "fCard";
+        cPlay = 0;
+        repaint();
+    }
+
+        // ---------- Final round (round 9): coins and rubies become victory points ----------
+
+    private static final Rectangle FINAL_BOX           = new Rectangle(800, 50, 685, 850);
+    private static final Rectangle FINAL_COINS_BTN     = new Rectangle(842, 410, 390, 100);
+    private static final Rectangle FINAL_COINS_ALL_BTN = new Rectangle(1247, 410, 190, 100);
+    private static final Rectangle FINAL_RUBY_BTN      = new Rectangle(842, 550, 390, 100);
+    private static final Rectangle FINAL_RUBY_ALL_BTN  = new Rectangle(1247, 550, 190, 100);
+
+    private boolean finalRoundOverlayActive() {
+        return game != null && choice != null && choice.startsWith("bPhase")
+                && game.isFinalRound() && game.isBuying();
+    }
+
+    private void finalCentered(Graphics2D g, String text, Rectangle r) {
+        FontMetrics fm = g.getFontMetrics();
+        int tx = r.x + (r.width - fm.stringWidth(text)) / 2;
+        int ty = r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent();
+        g.drawString(text, tx, ty);
+    }
+
+    private void finalButton(Graphics2D g, Rectangle r, Color color, String label, boolean enabled) {
+        g.setColor(enabled ? color : new Color(105, 105, 105));
+        g.fillRoundRect(r.x, r.y, r.width, r.height, 30, 30);
+        g.setColor(enabled ? Color.WHITE : new Color(170, 170, 170));
+        g.drawRoundRect(r.x, r.y, r.width, r.height, 30, 30);
+        g.setColor(enabled ? Color.WHITE : new Color(190, 190, 190));
+        g.setFont(new Font("Arial", Font.BOLD, 20));
+        finalCentered(g, label, r);
+    }
+
+    private void drawFinalRoundOverlay(Graphics g0) {
+        if (!finalRoundOverlayActive()) return;
+        Player p = game.getCurrentPlayer();
+        if (p == null) return;
+
+        Graphics2D g = (Graphics2D) g0.create();
+        try {
+            // Draw in the same base units the click code uses, so the box stays aligned at any window size.
+            double bx0 = toBaseX(0), bx1 = toBaseX(4000);
+            double by0 = toBaseY(0), by1 = toBaseY(4000);
+            if (bx1 == bx0 || by1 == by0) return;
+            double kx = 4000.0 / (bx1 - bx0), ky = 4000.0 / (by1 - by0);
+            g.translate(-bx0 * kx, -by0 * ky);
+            g.scale(kx, ky);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+            g.setColor(new Color(92, 66, 44));
+            g.fillRoundRect(FINAL_BOX.x, FINAL_BOX.y, FINAL_BOX.width, FINAL_BOX.height, 40, 40);
+            g.setColor(new Color(225, 180, 65));
+            g.setStroke(new BasicStroke(4));
+            g.drawRoundRect(FINAL_BOX.x, FINAL_BOX.y, FINAL_BOX.width, FINAL_BOX.height, 40, 40);
+            g.setStroke(new BasicStroke(1));
+
+            g.setColor(new Color(255, 215, 100));
+            g.setFont(new Font("Arial", Font.BOLD, 46));
+            finalCentered(g, "FINAL ROUND", new Rectangle(FINAL_BOX.x, 130, FINAL_BOX.width, 60));
+
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial", Font.PLAIN, 21));
+            finalCentered(g, "No ingredients can be bought this round.",
+                    new Rectangle(FINAL_BOX.x, 205, FINAL_BOX.width, 30));
+            finalCentered(g, "Turn your coins and rubies into victory points.",
+                    new Rectangle(FINAL_BOX.x, 237, FINAL_BOX.width, 30));
+
+            g.setFont(new Font("Arial", Font.BOLD, 26));
+            finalCentered(g, p.getName(), new Rectangle(FINAL_BOX.x, 295, FINAL_BOX.width, 36));
+            g.setFont(new Font("Arial", Font.PLAIN, 22));
+            finalCentered(g, p.getCoins() + " coins   |   " + p.getRubies() + " rubies   |   "
+                    + p.getPoints() + " VP", new Rectangle(FINAL_BOX.x, 335, FINAL_BOX.width, 32));
+
+            int coinVP = game.getAffordableCoinVP(p);
+            int rubyVP = game.getAffordableRubyVP(p);
+
+            finalButton(g, FINAL_COINS_BTN, new Color(180, 130, 20), "Buy 1 VP  (5 coins)", coinVP > 0);
+            finalButton(g, FINAL_COINS_ALL_BTN, new Color(150, 105, 15), "Buy all (" + coinVP + ")", coinVP > 0);
+            finalButton(g, FINAL_RUBY_BTN, new Color(185, 45, 45), "Trade 2 rubies for 1 VP", rubyVP > 0);
+            finalButton(g, FINAL_RUBY_ALL_BTN, new Color(150, 35, 35), "Trade all (" + rubyVP + ")", rubyVP > 0);
+
+            g.setColor(new Color(235, 220, 190));
+            g.setFont(new Font("Arial", Font.ITALIC, 20));
+            finalCentered(g, "Click Finish when you are done.", new Rectangle(FINAL_BOX.x, 700, FINAL_BOX.width, 30));
+        } finally {
+            g.dispose();
+        }
+    }
+
+    /** Returns true if the click landed on the final-round box (so nothing underneath reacts). */
+    private boolean handleFinalRoundClick(int x, int y) {
+        if (!finalRoundOverlayActive() || !FINAL_BOX.contains(x, y)) return false;
+
+        Player p = game.getCurrentPlayer();
+        if (FINAL_COINS_BTN.contains(x, y)) {
+            game.buyVictoryPoint(p);
+        } else if (FINAL_COINS_ALL_BTN.contains(x, y)) {
+            game.buyAllVictoryPoints(p);
+        } else if (FINAL_RUBY_BTN.contains(x, y)) {
+            game.tradeRubiesForVP(p);
+        } else if (FINAL_RUBY_ALL_BTN.contains(x, y)) {
+            game.tradeAllRubiesForVP(p);
+        }
+        repaint();
+        return true;
     }
 
     private void syncFortuneCardFromGame() {
@@ -953,6 +1064,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
                 }
             }
         }
+                drawFinalRoundOverlay(g);
     }
 
     private BufferedImage getRuleImage(String page) {
@@ -977,7 +1089,9 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             x = x / 2;
             y = y / 2;
         }
-        
+    
+        if (handleFinalRoundClick(x, y)) return;
+
         // Universal Back button check
         if (!choice.equals("menu") && hit(BACK_BTN, e)) {
             if (choice.equals("setSelect")) {
@@ -1043,14 +1157,12 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
         }
         // Fortune Card screen
-        else if (choice.equals("fCard")) {
-            if (activeDrawnCard == null && x >= 1162 && x <= 1858 && y >= 820 && y <= 1150) {
-    syncFortuneCardFromGame();
-    cPlay = 0;
-} else if (activeDrawnCard != null && hit(START_BREW_BTN, e)) {
+        if (activeDrawnCard == null && x >= 1162 && x <= 1858 && y >= 820 && y <= 1150) {
+                syncFortuneCardFromGame();
+                cPlay = 0;
+            } else if (activeDrawnCard != null && hit(START_BREW_BTN, e)) {
                 startBrewingPhase();
             }
-        }
         // Start Brewing Button -> CURRENTLY LEADS TO BREW PANEL
         else if (activeDrawnCard != null && x >= 632 && x <= 879 && y >= 613 && y <= 688) 
         {
@@ -3279,8 +3391,7 @@ public class QuacksExtraPanel extends JPanel implements MouseListener
             }
             else
             {
-                resetFortuneDeck(); // Clears out the old card and shuffles a new hand
-                choice = "fCard";
+                beginFortuneCardPhase();   // shows the deck; clicking it reveals the card Game already drew for this round
             }
         }
         
