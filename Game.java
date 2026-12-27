@@ -1841,4 +1841,5 @@ public String getFortuneCardDescription(int cardNum) {
         default: return "No Fortune Card effect.";
     }
 }
+    //newest commit is Quacks finished
 }

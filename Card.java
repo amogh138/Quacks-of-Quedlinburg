@@ -37,4 +37,5 @@ public class Card {
     public boolean isFortuneCard() {
         return isFortuneCard;
     }
+    //newest commit is Quacks finished
 }

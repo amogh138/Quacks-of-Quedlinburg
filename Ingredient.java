@@ -115,4 +115,5 @@ public class Ingredient {
     public int hashCode() { 
         return name.hashCode() + color.hashCode(); 
     }
+    //newest commit is Quacks finished
 }
